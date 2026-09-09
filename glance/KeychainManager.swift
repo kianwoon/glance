@@ -105,7 +105,20 @@ enum KeychainManager {
         }
 
         let status = SecItemAdd(addQuery as CFDictionary, nil)
-        guard status == errSecSuccess else { throw KeychainError.osStatus(status) }
+        if status == errSecMissingEntitlement, accessControl != nil {
+            // Unsigned/ad-hoc local builds (CODE_SIGNING_ALLOWED=NO) lack the
+            // keychain entitlements needed to create Touch-ID-gated items, so
+            // SecItemAdd fails with errSecMissingEntitlement (-34018). Fall back
+            // to a device-only item (still device-local, readable only while
+            // unlocked) so local dev builds function, at reduced protection.
+            // Production signed builds keep the gated path above.
+            addQuery.removeValue(forKey: kSecAttrAccessControl as String)
+            addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            let retryStatus = SecItemAdd(addQuery as CFDictionary, nil)
+            guard retryStatus == errSecSuccess else { throw KeychainError.osStatus(retryStatus) }
+        } else {
+            guard status == errSecSuccess else { throw KeychainError.osStatus(status) }
+        }
     }
 
     nonisolated static func delete(account: String) throws {

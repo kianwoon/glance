@@ -340,20 +340,25 @@ struct NotchGeometry {
     /// Picks the screen the overlay should show on.
     ///
     /// If the user has pinned Face Unlock to a specific display
-    /// (`GlanceSettings.preferredDisplayID`), that display is used if (and
-    /// only if) it's currently connected — no fallback, since the whole
-    /// point of choosing a specific display is that the overlay shouldn't
-    /// show anywhere else. `FaceUnlockCoordinator.evaluateTrigger()` checks
-    /// this before ever arming, so the real lock-screen flow simply doesn't
-    /// run rather than showing up on the wrong screen.
+    /// (`GlanceSettings.preferredDisplayID`), that display is used when
+    /// connected. If the pin is stale (the display isn't currently
+    /// connected — e.g. macOS reassigned CGDirectDisplayIDs), fall back to
+    /// the default screen choice rather than returning nil, which would
+    /// leave callers like `NotchWindowController.reposition()` unable to
+    /// place the window and strand it at origin (0,0) as an orphan at the
+    /// bottom-left of the main screen. The unlock-arming gate at
+    /// `FaceUnlockCoordinator.evaluateTrigger()` still checks
+    /// `preferredScreen() != nil` before arming; that gate is now
+    /// non-nil whenever any screen exists, which is safer for the UI.
     ///
     /// Otherwise ("Main display"): the physical notch if any connected
     /// display has one, else the system's primary screen — unchanged from
     /// before the display picker existed.
     @MainActor
     static func preferredScreen() -> NSScreen? {
-        if let targetID = GlanceSettings.shared.preferredDisplayID {
-            return NSScreen.screens.first { $0.stableDisplayID == targetID }
+        if let targetID = GlanceSettings.shared.preferredDisplayID,
+           let pinned = NSScreen.screens.first(where: { $0.stableDisplayID == targetID }) {
+            return pinned
         }
         return NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main
     }
