@@ -102,9 +102,9 @@
     "semantic_hash": "5b25587025b1d77953481ce18bb14ddc"
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1790337982.1380696,
-    "seen": 1790338017.733807,
-    "ast_hash": "36f799b1c49c1418ecf42592aa30eb54",
+    "mtime": 1790342672.63397,
+    "seen": 1790342804.796554,
+    "ast_hash": "cc33cf36aeb53290fdd1ca8027a08986",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
@@ -180,10 +180,10 @@
     "semantic_hash": "b53d80f62bc972f526660c0ac335641d"
   },
   "glance/LockMonitor.swift": {
-    "mtime": 1788920040.1053557,
-    "seen": 1788920582.6627462,
-    "ast_hash": "cd6e982a02eb899b64ef17e11d4a5fdc",
-    "semantic_hash": "cd6e982a02eb899b64ef17e11d4a5fdc"
+    "mtime": 1790342586.5624254,
+    "seen": 1790342804.796561,
+    "ast_hash": "541e6f6fd9dc9487b835cdf7df028af3",
+    "semantic_hash": ""
   },
   "glance/Models/ArcFace.mlpackage/Manifest.json": {
     "mtime": 1788920040.122511,
@@ -414,9 +414,9 @@
     "semantic_hash": "fbb660918cef7430139e2cf5a1c6b488"
   },
   "glance/SpaceKeyMonitor.swift": {
-    "mtime": 1789377171.780527,
-    "seen": 1790338017.733833,
-    "ast_hash": "9cd11bb88506670bf914268f394784c0",
+    "mtime": 1790342700.5133958,
+    "seen": 1790342804.796581,
+    "ast_hash": "048ef88cac151fc5212820d980dd3c7e",
     "semantic_hash": ""
   },
   "glance/Updater/UpdaterController.swift": {
@@ -579,6 +579,12 @@
     "mtime": 1788940850.5389273,
     "seen": 1790338017.733841,
     "ast_hash": "9f6418d7436f3ff03b310ead3fd1694c",
+    "semantic_hash": ""
+  },
+  ".opencode/MEMORY/2026-09-25-silent-keychain-reads-need-kSecUseAuthenticationUIFail.md": {
+    "mtime": 1790339201.520348,
+    "seen": 1790342804.796584,
+    "ast_hash": "3629a9372c593f2f39451cbd1c2558a4",
     "semantic_hash": ""
   }
 }

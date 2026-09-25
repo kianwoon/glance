@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
-    "mtime": 1790338320.9859402,
-    "seen": 1790338344.827723,
-    "ast_hash": "06fa3ac5f5513bee6db5da5d82f45b16",
+    "mtime": 1790338930.0600388,
+    "seen": 1790339010.579079,
+    "ast_hash": "de01a5d0b19e4b40b17b351f265bb5b8",
     "semantic_hash": ""
   },
   "glance/KeystrokeInjector.swift": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "glance/SecureCredentialManager.swift": {
-    "mtime": 1790338451.6016006,
-    "seen": 1790338480.002135,
-    "ast_hash": "fdb57f052b1314dfa50442371735e86a",
+    "mtime": 1790338943.4337313,
+    "seen": 1790339010.579102,
+    "ast_hash": "625f6c07525d4f1b37d6d22e746687f4",
     "semantic_hash": ""
   },
   "glance/SecureFaceStore.swift": {
