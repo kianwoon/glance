@@ -3,20 +3,22 @@
 //  glance
 //
 //  Two-tier password storage on top of KeychainManager:
-//    1. Session key (256-bit AES) — Touch-ID-gated Keychain item. Unwrapped
-//       into memory once per app launch via unlockSession(reason:).
+//    1. Session key (256-bit AES) — device-local ungated Keychain item. Read
+//       silently at app launch; legacy user-presence items migrate after an
+//       authenticated unlock.
 //    2. Encrypted password blob (AES-GCM) — Keychain item, no biometric gate.
 //       Meaningless without the session key, so it's safe to read at any
 //       time — including from the lock screen, where a Touch ID prompt
 //       can't run because there's no app UI to host it.
 //
-//  Touch ID authorizes the session; nothing currently authorizes each
-//  individual unlock beyond that (face recognition will fill that role).
+//  Ungated session keys unlock silently; legacy keys retain the existing
+//  presence-gated prompt until migration succeeds.
 //
 
 import Foundation
 import CryptoKit
 import LocalAuthentication
+import OSLog
 
 enum SecureCredentialError: LocalizedError {
     case emptyPassword
@@ -57,6 +59,10 @@ extension Notification.Name {
 }
 
 enum SecureCredentialManager {
+    /// Traces session-key lifecycle, otherwise silent. Read with
+    /// `log stream --predicate 'subsystem == "com.jonathan.glance"'`.
+    nonisolated private static let log = Logger(subsystem: "com.jonathan.glance", category: "unlock")
+
     nonisolated private static let sessionKeyAccount = "sessionKey"
     nonisolated private static let passwordBlobAccount = "encryptedPassword"
 
@@ -103,6 +109,7 @@ enum SecureCredentialManager {
         // call sites make one, but nothing enforces that) can't fire a
         // spurious reload storm.
         guard changed else { return }
+        Self.log.info("session key \(key == nil ? "CLEARED (locked)" : "installed (unlocked)", privacy: .public)")
         NotificationCenter.default.post(name: .secureCredentialSessionDidChange, object: nil)
     }
 
@@ -145,83 +152,91 @@ enum SecureCredentialManager {
         KeychainManager.exists(account: passwordBlobAccount)
     }
 
-    /// Prompts Touch ID / device password and unwraps the session key into
-    /// memory. On a genuine first run it creates the key and stores it
-    /// Touch-ID-gated for next time — but does not trust that write alone to
-    /// mean "unlocked," and will not create one when the key has gone
-    /// missing while data encrypted under it survives (see the guard below).
-    ///
-    /// The old version cached the key as soon as `SecItemAdd` returned,
-    /// reasoning "there's nothing to authenticate against on the very first
-    /// write." That's true, but doesn't hold up in practice: confirmed via
-    /// logging, `SecItemAdd` returns `errSecSuccess` — and the old code
-    /// cached the key — regardless of whether the user clicked Cancel on
-    /// whatever auth UI macOS happened to show around it. A first attempt at
-    /// fixing this by explicitly calling `LAContext.evaluatePolicy` before
-    /// the write made it worse: bridging that callback-based API to this
-    /// file's synchronous style with a semaphore blocked the calling
-    /// `Task.detached` thread, which starved Swift's cooperative thread pool
-    /// and crashed the process outright.
-    ///
-    /// This is simpler and reuses a mechanism already proven to work
-    /// correctly: after creating the item (silently, ungated, exactly as
-    /// before), immediately read it back via the same
-    /// `KeychainManager.read(account:context:)` call the existing-key branch
-    /// below already uses — genuinely synchronous, no callback bridging
-    /// needed, and its `kSecUseAuthenticationContext` gate is what already
-    /// correctly respects Cancel for that branch. Only a successful read
-    /// caches the key, so the create step being ungated is harmless: nothing
-    /// sensitive exists yet at that point regardless of how it resolves.
-    ///
-    /// Must succeed before `savePassword` or `readPassword` will work.
-    /// Blocking; call from a background task.
+    /// Attempts to install an existing session key in memory without any user
+    /// prompt. Returns false when no encrypted data exists (onboarding owns
+    /// the first mint) or when the key cannot be read silently. Blocking; call
+    /// from a background task.
+    nonisolated static func unlockSessionSilently() -> Bool {
+        guard hasSessionEncryptedData else { return false }
+        if cachedKey() != nil { return true }
+
+        do {
+            let data = try KeychainManager.read(account: sessionKeyAccount, allowUI: false)
+            setCachedKey(SymmetricKey(data: data))
+            return true
+        } catch {
+            Self.log.info("silent session unlock failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    /// Installs an existing ungated session key silently. Legacy
+    /// user-presence items still use the existing prompt path, then migrate to
+    /// ungated storage. On a genuine first run, mints an ungated key and reads
+    /// it back silently. Blocking; call from a background task.
     nonisolated static func unlockSession(reason: String) throws {
         if cachedKey() != nil { return }
 
-        // The existence check, not the read, is what decides whether a key
-        // gets created — and that ordering is load-bearing. Cancelling the
-        // prompt on a user-presence item does not report "cancelled": the
-        // ACL fails to authorize and Keychain Services reports
-        // `errSecItemNotFound`, indistinguishable from a key that genuinely
-        // isn't there. Deciding on the read's error would therefore mint a
-        // fresh key every time someone mis-tapped the prompt, and
-        // `KeychainManager.save` is delete-then-add, so the only key that
-        // could decrypt the stored password and every enrolled face would be
-        // destroyed. An attributes-only query needs no ACL evaluation, so it
-        // still answers honestly right after a cancel.
+        // The existence check prevents a silent ACL rejection from being
+        // mistaken for a missing key and minting over data encrypted under it.
         if KeychainManager.exists(account: sessionKeyAccount) {
-            let context = LAContext()
-            context.localizedReason = reason
-            let data = try KeychainManager.read(account: sessionKeyAccount, context: context)
-            setCachedKey(SymmetricKey(data: data))
-            return
+            do {
+                let data = try KeychainManager.read(account: sessionKeyAccount, allowUI: false)
+                setCachedKey(SymmetricKey(data: data))
+                return
+            } catch {
+                guard isInteractionRequired(error) else { throw error }
+
+                let context = LAContext()
+                context.localizedReason = reason
+                let data = try KeychainManager.read(account: sessionKeyAccount, context: context)
+                setCachedKey(SymmetricKey(data: data))
+                migrateLegacySessionKey(data)
+                return
+            }
         }
 
-        // No key item at all. Creating one is still destructive if something
-        // is already encrypted under a previous key — the orphaned state a
-        // re-signed development build produces. Refuse rather than mint a
-        // key that silently renders that data unreadable forever; the error
-        // names the only real way out.
         guard !hasSessionEncryptedData else {
             throw SecureCredentialError.sessionKeyUnavailable
         }
 
         let key = SymmetricKey(size: .bits256)
-        let access = try KeychainManager.makeUserPresenceAccessControl()
-        try KeychainManager.save(
+        try KeychainManager.saveUngated(
             account: sessionKeyAccount,
-            data: key.withUnsafeBytes { Data($0) },
-            accessControl: access
+            data: key.withUnsafeBytes { Data($0) }
         )
-
-        // Read back through the same gated path rather than trusting the
-        // write: `SecItemAdd` returns success regardless of how any auth UI
-        // macOS showed around it resolved, so only a real read proves the
-        // user actually authenticated.
-        let readBackContext = LAContext()
-        readBackContext.localizedReason = reason
-        let data = try KeychainManager.read(account: sessionKeyAccount, context: readBackContext)
+        let data = try KeychainManager.read(account: sessionKeyAccount)
         setCachedKey(SymmetricKey(data: data))
+    }
+
+    nonisolated private static func isInteractionRequired(_ error: Error) -> Bool {
+        guard let keychainError = error as? KeychainError else { return false }
+        switch keychainError {
+        case .osStatus(errSecInteractionNotAllowed), .authenticationFailed, .itemNotFound:
+            return true
+        default:
+            return false
+        }
+    }
+
+    nonisolated private static func migrateLegacySessionKey(_ data: Data) {
+        do {
+            try KeychainManager.delete(account: sessionKeyAccount)
+            try KeychainManager.saveUngated(account: sessionKeyAccount, data: data)
+        } catch {
+            Self.log.error("failed to migrate session key to ungated storage: \(error.localizedDescription, privacy: .public)")
+            do {
+                let access = try KeychainManager.makeUserPresenceAccessControl()
+                try KeychainManager.save(
+                    account: sessionKeyAccount,
+                    data: data,
+                    accessControl: access
+                )
+                Self.log.error("restored presence-gated session key after migration failure")
+            } catch {
+                Self.log.error("failed to restore presence-gated session key: \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     /// Whether anything on this Mac is currently encrypted under the session
@@ -232,7 +247,8 @@ enum SecureCredentialManager {
         KeychainManager.exists(account: passwordBlobAccount) || SecureFaceStore.exists
     }
 
-    /// Clears the cached session key. Next save/read requires Touch ID again.
+    /// Clears the cached session key. Next save/read requires an unlocked
+    /// session; legacy keychain items may prompt on the next unlock.
     nonisolated static func lockSession() {
         setCachedKey(nil)
     }
@@ -242,7 +258,15 @@ enum SecureCredentialManager {
     nonisolated static func savePassword(_ passwordBytes: Data) throws {
         guard !passwordBytes.isEmpty else { throw SecureCredentialError.emptyPassword }
         let combined = try encrypt(passwordBytes)
-        try KeychainManager.save(account: passwordBlobAccount, data: combined)
+        // Confidentiality for the blob comes from the AES-GCM session key, not
+        // the keychain ACL, so the ciphertext must be readable at the lock
+        // screen (AfterFirstUnlock). The session key item keeps its
+        // .userPresence ACL — only the blob is relaxed.
+        try KeychainManager.save(
+            account: passwordBlobAccount,
+            data: combined,
+            accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        )
     }
 
     /// Decrypts and returns the stored password. Requires an unlocked

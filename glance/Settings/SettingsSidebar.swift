@@ -18,6 +18,7 @@ struct SettingsSidebar: View {
     let isDebugSectionRevealed: Bool
 
     @State private var isUnlocking = false
+    @State private var unlockError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -66,44 +67,54 @@ struct SettingsSidebar: View {
     /// always visible regardless of selection. Doubles as the session's
     /// on/off switch: unlocks while locked, locks while unlocked.
     private var sessionLockIndicator: some View {
-        Button(action: toggleSession) {
-            HStack(spacing: 8) {
-                Image(systemName: pocController.isSessionUnlocked ? "lock.open.fill" : "lock.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(SettingsMetrics.textPrimary)
-                    .frame(width: 16)
-                    // Apple's own textbook case for `.replace` — a padlock
-                    // shackle popping open — so this animates the icon
-                    // itself rather than a plain crossfade wherever the
-                    // system supports it; SwiftUI falls back to a crossfade
-                    // on its own if it can't.
-                    .contentTransition(.symbolEffect(.replace))
-                    // .padding(.leading, 3)
+        VStack(alignment: .leading, spacing: 4) {
+            Button(action: toggleSession) {
+                HStack(spacing: 8) {
+                    Image(systemName: pocController.isSessionUnlocked ? "lock.open.fill" : "lock.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(SettingsMetrics.textPrimary)
+                        .frame(width: 16)
+                        // Apple's own textbook case for `.replace` — a padlock
+                        // shackle popping open — so this animates the icon
+                        // itself rather than a plain crossfade wherever the
+                        // system supports it; SwiftUI falls back to a crossfade
+                        // on its own if it can't.
+                        .contentTransition(.symbolEffect(.replace))
 
-                Text(sessionLockLabel)
-                    .font(SettingsMetrics.sidebarItemFont)
-                    .foregroundStyle(SettingsMetrics.textPrimary)
-                    .contentTransition(.opacity)
+                    Text(sessionLockLabel)
+                        .font(SettingsMetrics.sidebarItemFont)
+                        .foregroundStyle(SettingsMetrics.textPrimary)
+                        .contentTransition(.opacity)
 
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal,12)
+                .frame(maxWidth: .infinity, minHeight: SettingsMetrics.sidebarItemHeight, alignment: .leading)
+                .background(SettingsMetrics.rowColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: SettingsMetrics.rowRadius)
+                        .strokeBorder(SettingsMetrics.rowBorder, lineWidth: SettingsMetrics.rowBorderWidth)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: SettingsMetrics.rowRadius))
+                .contentShape(RoundedRectangle(cornerRadius: SettingsMetrics.rowRadius))
             }
-            .padding(.horizontal,12)
-            .frame(maxWidth: .infinity, minHeight: SettingsMetrics.sidebarItemHeight, alignment: .leading)
-            .background(SettingsMetrics.rowColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: SettingsMetrics.rowRadius)
-                    .strokeBorder(SettingsMetrics.rowBorder, lineWidth: SettingsMetrics.rowBorderWidth)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: SettingsMetrics.rowRadius))
-            .contentShape(RoundedRectangle(cornerRadius: SettingsMetrics.rowRadius))
+            .buttonStyle(.plain)
+            // Only disabled mid-authentication — a tap then would either double
+            // up the Touch ID prompt or race the lock it hasn't resolved yet.
+            // Otherwise always tappable in both directions.
+            .disabled(isUnlocking)
+            .animation(SettingsMetrics.stateTransitionAnimation, value: pocController.isSessionUnlocked)
+            .animation(SettingsMetrics.stateTransitionAnimation, value: isUnlocking)
+
+            // Surfaces a failed unlock (e.g. keychain rejecting the query)
+            // right where the user tapped, rather than only in a log.
+            if let unlockError {
+                Text(unlockError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .buttonStyle(.plain)
-        // Only disabled mid-authentication — a tap then would either double
-        // up the Touch ID prompt or race the lock it hasn't resolved yet.
-        // Otherwise always tappable in both directions.
-        .disabled(isUnlocking)
-        .animation(SettingsMetrics.stateTransitionAnimation, value: pocController.isSessionUnlocked)
-        .animation(SettingsMetrics.stateTransitionAnimation, value: isUnlocking)
     }
 
     private var sessionLockLabel: String {
@@ -117,9 +128,15 @@ struct SettingsSidebar: View {
             return
         }
         isUnlocking = true
+        unlockError = nil
         Task {
             await pocController.unlockSession()
             isUnlocking = false
+            if !pocController.isSessionUnlocked,
+               let message = pocController.sessionError,
+               !message.isEmpty {
+                unlockError = message
+            }
         }
     }
 

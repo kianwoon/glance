@@ -811,7 +811,7 @@ struct UnlockTriggerPicker: View {
 
     var body: some View {
         SettingsOptionRow {
-            ForEach(UnlockTrigger.allCases) { trigger in
+            ForEach(UnlockTrigger.displayedCases) { trigger in
                 let isSelected = selection.contains(trigger)
                 SettingsOptionTile(
                     title: trigger.title,

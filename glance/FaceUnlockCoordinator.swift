@@ -35,10 +35,12 @@
 import Foundation
 import CoreGraphics
 import Observation
+import os
 
 @Observable
 @MainActor
 final class FaceUnlockCoordinator {
+    private nonisolated static let log = Logger(subsystem: "com.jonathan.glance", category: "unlock")
     private let pocController: POCController
     let lockMonitor = LockMonitor()
     let camera = CameraManager()
@@ -112,8 +114,8 @@ final class FaceUnlockCoordinator {
     /// this rather than just skipping the video.
     private var showsUI: Bool { GlanceSettings.shared.showUnlockAnimation }
 
-    /// Reads the space key on the lock screen for the "On space" trigger.
-    /// Only ever running while locked + opted in (see `updateSpaceMonitor`).
+    /// Lock-screen key/button listener, running only while locked and enabled.
+    /// Its callback receives any keyboard or mouse-button press.
     private let spaceKeyMonitor = SpaceKeyMonitor()
 
     init(pocController: POCController) {
@@ -261,18 +263,18 @@ final class FaceUnlockCoordinator {
         // Covers the paths that don't go through `evaluateTrigger`'s locked
         // branch — chiefly `isEnabled` being switched off, which calls this
         // directly. `updateSpaceMonitor` would also stop it, but stopping
-        // here keeps "disarmed" and "not listening for space" in lockstep.
+        // here keeps "disarmed" and "not listening for key/button presses" in
+        // lockstep.
         spaceKeyMonitor.stop()
     }
 
-    /// Starts or stops the lock-screen space listener to match the current
+    /// Starts or stops the lock-screen key/button listener to match the current
     /// state. Idempotent (both `start()`/`stop()` are), so it's safe to call
     /// on every lock/wake event. Deliberately does NOT prompt for Input
     /// Monitoring — that's the settings UI's job when the user opts in; here
     /// a missing grant just means "don't listen."
     private func updateSpaceMonitor() {
         let shouldListen = isEnabled
-            && GlanceSettings.shared.unlockTriggers.contains(.onSpace)
             && LockMonitor.isScreenActuallyLocked()
             && SpaceKeyMonitor.hasInputMonitoringAccess()
         if shouldListen {
@@ -282,23 +284,29 @@ final class FaceUnlockCoordinator {
         }
     }
 
-    /// The "On space" trigger firing: the same gate chain `evaluateTrigger`
-    /// runs, then start a scan. Independent of `LockMonitor` events — a
-    /// keypress isn't a lock/wake signal — so it doesn't touch
+    /// `SpaceKeyMonitor` is a legacy name — it fires on any keypress or
+    /// mouse-button press. The same gate chain `evaluateTrigger` runs, then
+    /// starts a scan. Independent of `LockMonitor` events — a keypress isn't
+    /// a lock/wake signal — so it doesn't touch
     /// `hasArmedForCurrentLock`/`requiredTrigger`.
     private func handleSpaceKeyPress() {
-        guard isEnabled,
-              GlanceSettings.shared.unlockTriggers.contains(.onSpace),
-              LockMonitor.isScreenActuallyLocked(),
-              NotchGeometry.preferredScreen() != nil,
-              SecureCredentialManager.isSessionUnlocked,
-              SecureCredentialManager.hasStoredPassword()
-        else { return }
+        let enabled = isEnabled
+        let screenLocked = LockMonitor.isScreenActuallyLocked()
+        let screenPresent = NotchGeometry.preferredScreen() != nil
+        let sessionUnlocked = SecureCredentialManager.isSessionUnlocked
+        let hasStoredPassword = SecureCredentialManager.hasStoredPassword()
+        let scanning = NotchOverlayController.shared.phase == .scanning
+        Self.log.info("trigger guards: enabled=\(enabled, privacy: .public) locked=\(screenLocked, privacy: .public) screen=\(screenPresent, privacy: .public) session=\(sessionUnlocked, privacy: .public) stored=\(hasStoredPassword, privacy: .public) scanning=\(scanning, privacy: .public)")
+
+        if !enabled { Self.log.info("guard aborted: enabled=false"); return }
+        if !screenLocked { Self.log.info("guard aborted: screenLocked=false"); return }
+        if !screenPresent { Self.log.info("guard aborted: screenPresent=false"); return }
+        if !sessionUnlocked { Self.log.info("guard aborted: sessionUnlocked=false"); return }
+        if !hasStoredPassword { Self.log.info("guard aborted: hasStoredPassword=false"); return }
 
         // Already looking — swallow auto-repeat and double-presses, and don't
-        // fight an auto-scan already in flight (this is what makes "On wake"/
-        // "On lock" override "On space" with no special-casing).
-        guard NotchOverlayController.shared.phase != .scanning else { return }
+        // fight an auto-scan already in flight.
+        if scanning { Self.log.info("guard aborted: scanning=true"); return }
 
         guard showsUI else {
             // Headless: no overlay, just scan.

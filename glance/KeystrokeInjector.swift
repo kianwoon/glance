@@ -9,6 +9,7 @@
 import Foundation
 import ApplicationServices
 import CoreGraphics
+import os
 
 enum KeystrokeError: LocalizedError {
     case accessibilityNotGranted
@@ -25,6 +26,10 @@ enum KeystrokeError: LocalizedError {
 }
 
 enum KeystrokeInjector {
+    /// Traces the keystroke handshake, otherwise silent. Read with
+    /// `log stream --predicate 'subsystem == "com.jonathan.glance"'`.
+    private nonisolated static let log = Logger(subsystem: "com.jonathan.glance", category: "unlock")
+
     /// Returns true if the app has Accessibility permission (no prompt).
     nonisolated static func isAccessibilityTrusted() -> Bool {
         return AXIsProcessTrusted()
@@ -47,17 +52,27 @@ enum KeystrokeInjector {
     ///
     /// Blocking; invoke from a background thread/task.
     nonisolated static func typeAndReturn(_ passwordBytes: Data) throws {
-        guard isAccessibilityTrusted() else {
+        let byteCount = passwordBytes.count
+        Self.log.info("typeAndReturn entry: \(byteCount, privacy: .public) bytes")
+
+        let axTrusted = isAccessibilityTrusted()
+        guard axTrusted else {
+            Self.log.error("typeAndReturn ABORT: AXIsProcessTrusted=false")
             throw KeystrokeError.accessibilityNotGranted
         }
+        Self.log.info("typeAndReturn: AX trust OK")
+
         guard let text = String(data: passwordBytes, encoding: .utf8) else {
+            Self.log.error("typeAndReturn ABORT: bytes not valid UTF-8 (\(byteCount, privacy: .public) bytes)")
             throw KeystrokeError.eventCreationFailed
         }
         let source = CGEventSource(stateID: .hidSystemState)
+        Self.log.info("typeAndReturn: posting \(text.count, privacy: .public) chars")
         for char in text {
             try postUnicode(String(char), source: source)
         }
         try postReturn(source: source)
+        Self.log.info("typeAndReturn complete: posted \(text.count, privacy: .public) chars + Return")
     }
 
     /// Per-character Unicode injection — bypasses keyboard layout issues.

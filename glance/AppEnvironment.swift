@@ -39,5 +39,6 @@ final class AppEnvironment {
     init() {
         faceUnlockCoordinator = FaceUnlockCoordinator(pocController: pocController)
         sessionAutoLocker = SessionAutoLocker(pocController: pocController)
+        Task { await pocController.unlockSessionSilently() }
     }
 }

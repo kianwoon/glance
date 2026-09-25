@@ -38,23 +38,54 @@ enum KeychainError: LocalizedError {
 enum KeychainManager {
     nonisolated static let service = "com.jonathan.glance"
 
+    /// Adhoc local builds cannot access data-protection keychain items created
+    /// under another team's keychain-access-group (read fails -60008/-34018).
+    /// Pin ALL operations to the legacy login keychain so orphans are invisible.
+    /// Flip to false (and restore keychain-access-groups) for Developer ID builds.
+    nonisolated static let usesLegacyStoreOnly = true
+
     /// Attributes-only existence check — never prompts, even for access-controlled items.
+    /// Returns `true` only on a real match (`errSecSuccess`); an unavailable
+    /// keychain (`errSecInteractionNotAllowed`, etc.) reports `false` rather
+    /// than masquerading as an existing item.
+    ///
+    /// When `usesLegacyStoreOnly` is true the query is pinned to the legacy
+    /// login keychain, so orphaned data-protection items (created by a
+    /// Developer-ID build under another team's access group) are invisible and
+    /// cannot report a phantom `true`.
     nonisolated static func exists(account: String) -> Bool {
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
+        if usesLegacyStoreOnly {
+            query[kSecUseDataProtectionKeychain as String] = false
+        }
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        return status != errSecItemNotFound
+        if status == errSecMissingEntitlement { return false }
+        return status == errSecSuccess
     }
 
     /// Reads the raw data stored for `account`. If the item has an access
     /// control (e.g. Touch ID), pass an `LAContext` to authorize the read —
-    /// the OS presents the prompt during this call.
-    nonisolated static func read(account: String, context: LAContext? = nil) throws -> Data {
+    /// the OS presents the prompt during this call. Set `allowUI` to false for
+    /// a silent read: an access-controlled item then fails with
+    /// `errSecInteractionNotAllowed` instead of presenting UI.
+    ///
+    /// If the query hits an orphaned data-protection item under another team's
+    /// access group, `SecItemCopyMatching` fails with `errSecMissingEntitlement`
+    /// (-34018) for an ad-hoc/unsigned build. When `usesLegacyStoreOnly` is
+    /// true the query is pinned to the legacy login keychain up front (orphans
+    /// are invisible); otherwise we retry once against the explicit legacy
+    /// login keychain (`kSecUseDataProtectionKeychain == false`).
+    nonisolated static func read(
+        account: String,
+        context: LAContext? = nil,
+        allowUI: Bool = true
+    ) throws -> Data {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -62,11 +93,24 @@ enum KeychainManager {
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
+        if usesLegacyStoreOnly {
+            query[kSecUseDataProtectionKeychain as String] = false
+        }
         if let context {
             query[kSecUseAuthenticationContext as String] = context
         }
+        if !allowUI {
+            query[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail
+        }
         var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        var status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecMissingEntitlement, !usesLegacyStoreOnly {
+            // Ad-hoc build cannot see the DP-keychain item — retry on the
+            // legacy login keychain.
+            query[kSecUseDataProtectionKeychain as String] = false
+            item = nil
+            status = SecItemCopyMatching(query as CFDictionary, &item)
+        }
         switch status {
         case errSecSuccess:
             guard let data = item as? Data else { throw KeychainError.unexpectedData }
@@ -80,17 +124,29 @@ enum KeychainManager {
         }
     }
 
+    /// Saves a device-local item without access control for silent reads.
+    /// This is the session-key storage path; it intentionally uses
+    /// `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
+    nonisolated static func saveUngated(account: String, data: Data) throws {
+        try save(
+            account: account,
+            data: data,
+            accessControl: nil,
+            accessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        )
+    }
+
     /// Saves `data` for `account`, replacing any existing item. Pass
     /// `accessControl` (see `makeUserPresenceAccessControl()`) to gate future
     /// reads behind Touch ID; pass `nil` for an item that's still
-    /// device-local and only readable while unlocked, but has no biometric gate.
-    nonisolated static func save(account: String, data: Data, accessControl: SecAccessControl? = nil) throws {
-        let deleteQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ]
-        SecItemDelete(deleteQuery as CFDictionary)
+    /// device-local but has no biometric gate. `accessible` selects the
+    /// keychain accessibility class for the ungated (`accessControl == nil`)
+    /// path; it defaults to `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`
+    /// but callers that must read at the lock screen (e.g. the encrypted
+    /// password blob, whose confidentiality comes from an AES-GCM session
+    /// key) can pass `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
+    nonisolated static func save(account: String, data: Data, accessControl: SecAccessControl? = nil, accessible: CFString = kSecAttrAccessibleWhenUnlockedThisDeviceOnly) throws {
+        try deleteExisting(account: account)
 
         var addQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -98,14 +154,17 @@ enum KeychainManager {
             kSecAttrAccount as String: account,
             kSecValueData as String: data
         ]
+        if usesLegacyStoreOnly {
+            addQuery[kSecUseDataProtectionKeychain as String] = false
+        }
         if let accessControl {
             addQuery[kSecAttrAccessControl as String] = accessControl
         } else {
-            addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            addQuery[kSecAttrAccessible as String] = accessible
         }
 
-        let status = SecItemAdd(addQuery as CFDictionary, nil)
-        if status == errSecMissingEntitlement, accessControl != nil {
+        var status = SecItemAdd(addQuery as CFDictionary, nil)
+        if status == errSecMissingEntitlement, accessControl != nil, !usesLegacyStoreOnly {
             // Unsigned/ad-hoc local builds (CODE_SIGNING_ALLOWED=NO) lack the
             // keychain entitlements needed to create Touch-ID-gated items, so
             // SecItemAdd fails with errSecMissingEntitlement (-34018). Fall back
@@ -113,24 +172,62 @@ enum KeychainManager {
             // unlocked) so local dev builds function, at reduced protection.
             // Production signed builds keep the gated path above.
             addQuery.removeValue(forKey: kSecAttrAccessControl as String)
-            addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            let retryStatus = SecItemAdd(addQuery as CFDictionary, nil)
-            guard retryStatus == errSecSuccess else { throw KeychainError.osStatus(retryStatus) }
+            addQuery[kSecAttrAccessible as String] = accessible
+            status = SecItemAdd(addQuery as CFDictionary, nil)
+        }
+        if status == errSecMissingEntitlement, !usesLegacyStoreOnly {
+            // The default store is the data-protection keychain, which an
+            // ad-hoc build cannot write to (the item may also be shadowed by an
+            // orphaned DP item under another team's access group). Retry once
+            // against the explicit legacy login keychain.
+            addQuery[kSecUseDataProtectionKeychain as String] = false
+            status = SecItemAdd(addQuery as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else { throw KeychainError.osStatus(status) }
+    }
+
+    /// Deletes any existing item for `account`, matching on class+service+account
+    /// ONLY (no accessibility/access-control attributes, so the query matches
+    /// regardless of which accessibility class or gating the item was created
+    /// with). Deletes against both the data-protection and legacy keychains so a
+    /// stale item in either store cannot collide with the subsequent add
+    /// (errSecDuplicateItem). Any error other than a plain no-match is surfaced.
+    ///
+    /// `errSecMissingEntitlement` (-34018) is skipped rather than thrown: an
+    /// ad-hoc/unsigned build cannot touch an orphaned data-protection item
+    /// created under another team's access group, and there's nothing to clean
+    /// up in a store it can't reach.
+    ///
+    /// When `usesLegacyStoreOnly` is true the query is pinned to the legacy
+    /// login keychain (single delete; the DP-flag variant is redundant since
+    /// orphans are invisible and unreachable in this mode).
+    nonisolated static func deleteExisting(account: String) throws {
+        let keychainFlags: [[String: Any]]
+        if usesLegacyStoreOnly {
+            keychainFlags = [[kSecUseDataProtectionKeychain as String: false]]
         } else {
-            guard status == errSecSuccess else { throw KeychainError.osStatus(status) }
+            keychainFlags = [
+                [kSecUseDataProtectionKeychain as String: true],
+                [:]
+            ]
+        }
+        for flags in keychainFlags {
+            var query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrAccount as String: account
+            ]
+            query.merge(flags) { _, new in new }
+            let status = SecItemDelete(query as CFDictionary)
+            if status == errSecMissingEntitlement { continue }
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw KeychainError.osStatus(status)
+            }
         }
     }
 
     nonisolated static func delete(account: String) throws {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account
-        ]
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw KeychainError.osStatus(status)
-        }
+        try deleteExisting(account: account)
     }
 
     /// Access control requiring Touch ID or device password at read time.

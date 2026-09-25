@@ -8,10 +8,15 @@
 
 import Foundation
 import Observation
+import os
 
 @Observable
 @MainActor
 final class POCController {
+    /// Traces the injection handshake, otherwise silent. Read with
+    /// `log stream --predicate 'subsystem == "com.jonathan.glance"'`.
+    private nonisolated static let log = Logger(subsystem: "com.jonathan.glance", category: "unlock")
+
     var accessibilityGranted: Bool = KeystrokeInjector.isAccessibilityTrusted()
 
     var hasStoredPassword: Bool = SecureCredentialManager.hasStoredPassword()
@@ -36,7 +41,7 @@ final class POCController {
         isSessionUnlocked = SecureCredentialManager.isSessionUnlocked
     }
 
-    // MARK: - Session (Touch ID gate)
+    // MARK: - Session
 
     /// Must succeed before `savePassword()` or `injectStoredPassword()` will do anything.
     func unlockSession() async {
@@ -50,6 +55,13 @@ final class POCController {
             isSessionUnlocked = false
             sessionError = error.localizedDescription
         }
+    }
+
+    func unlockSessionSilently() async {
+        let unlocked = await Task.detached(priority: .userInitiated) {
+            SecureCredentialManager.unlockSessionSilently()
+        }.value
+        isSessionUnlocked = unlocked
     }
 
     func lockSession() {
@@ -91,31 +103,48 @@ final class POCController {
     /// auto-trigger path), refuses to inject unless the CGSession dictionary
     /// confirms the screen is actually locked.
     func injectStoredPassword(requireAuthoritativeLock: Bool = false) async {
-        guard KeystrokeInjector.isAccessibilityTrusted() else {
+        Self.log.info("injectStoredPassword entry requireAuthoritativeLock=\(requireAuthoritativeLock, privacy: .public)")
+
+        let axTrusted = KeystrokeInjector.isAccessibilityTrusted()
+        guard axTrusted else {
+            Self.log.error("guard FAILED: accessibility not trusted (AXIsProcessTrusted=false)")
             statusMessage = "Accessibility not granted — open System Settings and enable glance."
             return
         }
-        guard SecureCredentialManager.isSessionUnlocked else {
+        Self.log.info("guard OK: accessibility trusted")
+
+        let sessionUnlocked = SecureCredentialManager.isSessionUnlocked
+        guard sessionUnlocked else {
+            Self.log.error("guard FAILED: session locked (isSessionUnlocked=false)")
             statusMessage = "Session locked — authenticate with Touch ID first."
             return
         }
+        Self.log.info("guard OK: isSessionUnlocked=true")
 
         if requireAuthoritativeLock {
-            guard LockMonitor.isScreenActuallyLocked() else {
+            let actuallyLocked = LockMonitor.isScreenActuallyLocked()
+            guard actuallyLocked else {
+                Self.log.error("guard FAILED: requireAuthoritativeLock=true but isScreenActuallyLocked=false")
                 statusMessage = "Skipped: CGSession reports screen is not actually locked."
                 return
             }
+            Self.log.info("guard OK: isScreenActuallyLocked=true")
         }
 
         statusMessage = "Injecting…"
         do {
-            try await Task.detached(priority: .userInitiated) {
+            let typedCount: Int = try await Task.detached(priority: .userInitiated) {
                 var bytes = try SecureCredentialManager.readPassword()
                 defer { bytes.resetBytes(in: 0..<bytes.count) }
+                let count = bytes.count
+                Self.log.info("readPassword OK: \(count, privacy: .public) bytes; calling typeAndReturn")
                 try KeystrokeInjector.typeAndReturn(bytes)
+                return count
             }.value
+            Self.log.info("success: typed \(typedCount, privacy: .public) bytes + Return")
             statusMessage = "Injected stored password + Return at \(Date().formatted(date: .omitted, time: .standard))"
         } catch {
+            Self.log.error("injection FAILED: \(error.localizedDescription, privacy: .public)")
             statusMessage = "Injection failed: \(error.localizedDescription)"
         }
     }

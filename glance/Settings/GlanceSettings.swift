@@ -81,6 +81,10 @@ enum UnlockTrigger: String, CaseIterable, Identifiable {
     /// `SpaceKeyMonitor`) — which requires the Input Monitoring permission.
     case onSpace
 
+    /// `.onSpace` remains decodable for compatibility but is superseded —
+    /// any keypress now triggers a scan while locked.
+    static let displayedCases: [UnlockTrigger] = [.onWake, .onLock]
+
     var id: String { rawValue }
 
     var title: String {
