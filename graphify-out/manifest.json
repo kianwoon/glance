@@ -102,9 +102,9 @@
     "semantic_hash": "5b25587025b1d77953481ce18bb14ddc"
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1790342672.63397,
-    "seen": 1790342804.796554,
-    "ast_hash": "cc33cf36aeb53290fdd1ca8027a08986",
+    "mtime": 1790344920.49087,
+    "seen": 1790345034.670872,
+    "ast_hash": "840d975ac1201feb9c295a2fc47f7a57",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {

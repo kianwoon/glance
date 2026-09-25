@@ -1401,7 +1401,7 @@
       "file_type": "code",
       "norm_label": "scanoutcome",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L505"
+      "source_location": "L509"
     },
     {
       "id": "glance_onboarding_onboardingcontroller_enrollframeoutcome",
@@ -6422,19 +6422,25 @@
             "callee": "sleep",
             "receiver_type": "Task",
             "lang": "swift",
-            "line": "L579"
+            "line": "L583"
           },
           {
             "callee": "detached",
             "receiver_type": "Task",
             "lang": "swift",
-            "line": "L586"
+            "line": "L590"
+          },
+          {
+            "callee": "info",
+            "receiver_type": "Self",
+            "lang": "swift",
+            "line": "L651"
           }
         ]
       },
       "norm_label": ".observescanwindow()",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L536"
+      "source_location": "L540"
     },
     {
       "id": "glance_onboarding_onboardingcontroller_onboardingcontroller_processenrollframe",
@@ -7322,6 +7328,16 @@
       "community": 4,
       "community_name": "FaceUnlockCoordinator",
       "file_type": "code",
+      "metadata": {
+        "unresolved_calls": [
+          {
+            "callee": "info",
+            "receiver_type": "Self",
+            "lang": "swift",
+            "line": "L441"
+          }
+        ]
+      },
       "norm_label": ".runscancycle()",
       "source_file": "glance/FaceUnlockCoordinator.swift",
       "source_location": "L410"
@@ -7340,19 +7356,19 @@
             "callee": "cancel",
             "receiver_type": "Task",
             "lang": "swift",
-            "line": "L488"
+            "line": "L492"
           },
           {
             "callee": "sleep",
             "receiver_type": "Task",
             "lang": "swift",
-            "line": "L490"
+            "line": "L494"
           }
         ]
       },
       "norm_label": ".scheduleautoretryifenabled()",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L485"
+      "source_location": "L489"
     },
     {
       "id": "glance_faceunlockcoordinator_faceunlockcoordinator_startscancycle",
@@ -14319,7 +14335,7 @@
       "file_type": "code",
       "norm_label": "consistentlywrongface",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L507"
+      "source_location": "L511"
     },
     {
       "id": "glance_faceunlockcoordinator_scanoutcome_matched",
@@ -14330,7 +14346,7 @@
       "file_type": "code",
       "norm_label": "matched",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L506"
+      "source_location": "L510"
     },
     {
       "id": "glance_faceunlockcoordinator_scanoutcome_noresolution",
@@ -14341,7 +14357,7 @@
       "file_type": "code",
       "norm_label": "noresolution",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L513"
+      "source_location": "L517"
     },
     {
       "id": "glance_faceunlockcoordinator_scanoutcome_spoofsuspected",
@@ -14352,7 +14368,7 @@
       "file_type": "code",
       "norm_label": "spoofsuspected",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L512"
+      "source_location": "L516"
     },
     {
       "id": "glance_faceunlockcoordinator_swift_date",
@@ -21565,7 +21581,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L569",
+      "source_location": "L573",
       "weight": 1.0
     },
     {
@@ -21577,7 +21593,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L588",
+      "source_location": "L592",
       "weight": 1.0
     },
     {
@@ -21589,7 +21605,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L589",
+      "source_location": "L593",
       "weight": 1.0
     },
     {
@@ -21637,7 +21653,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L445",
+      "source_location": "L446",
       "weight": 1.0
     },
     {
@@ -21649,7 +21665,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L452",
+      "source_location": "L454",
       "weight": 1.0
     },
     {
@@ -21673,7 +21689,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L489",
+      "source_location": "L493",
       "weight": 1.0
     },
     {
@@ -21685,7 +21701,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L497",
+      "source_location": "L501",
       "weight": 1.0
     },
     {
@@ -21697,7 +21713,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L501",
+      "source_location": "L505",
       "weight": 1.0
     },
     {
@@ -35821,7 +35837,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L536",
+      "source_location": "L540",
       "weight": 1.0
     },
     {
@@ -35833,7 +35849,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L536",
+      "source_location": "L540",
       "weight": 1.0
     },
     {
@@ -35869,7 +35885,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L485",
+      "source_location": "L489",
       "weight": 1.0
     },
     {
@@ -38989,7 +39005,7 @@
         "swift_plain_return": true
       },
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L536",
+      "source_location": "L540",
       "weight": 1.0
     },
     {
@@ -40888,7 +40904,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L506",
+      "source_location": "L510",
       "weight": 1.0
     },
     {
@@ -40899,7 +40915,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L507",
+      "source_location": "L511",
       "weight": 1.0
     },
     {
@@ -40910,7 +40926,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L512",
+      "source_location": "L516",
       "weight": 1.0
     },
     {
@@ -40921,7 +40937,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L513",
+      "source_location": "L517",
       "weight": 1.0
     },
     {
@@ -42769,7 +42785,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L505",
+      "source_location": "L509",
       "weight": 1.0
     },
     {
@@ -48280,7 +48296,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L485",
+      "source_location": "L489",
       "weight": 1.0
     },
     {
@@ -48302,7 +48318,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L536",
+      "source_location": "L540",
       "weight": 1.0
     },
     {
@@ -54714,7 +54730,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L587",
+      "source_location": "L591",
       "weight": 1.0
     },
     {
@@ -54726,7 +54742,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L605",
+      "source_location": "L609",
       "weight": 1.0
     },
     {
@@ -54738,7 +54754,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L622",
+      "source_location": "L626",
       "weight": 1.0
     },
     {
@@ -54750,7 +54766,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L623",
+      "source_location": "L627",
       "weight": 1.0
     },
     {
@@ -54762,7 +54778,7 @@
       "confidence_score": 0.8,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L647",
+      "source_location": "L652",
       "weight": 1.0
     },
     {
@@ -56214,7 +56230,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "glance/FaceUnlockCoordinator.swift",
-      "source_location": "L538",
+      "source_location": "L542",
       "weight": 1.0
     },
     {
@@ -58077,5 +58093,5 @@
       "source_file": "glance/Resources/glance-logo.svg"
     }
   ],
-  "built_at_commit": "c57c087bba22d1a05e67734fc52c206493e74c04"
+  "built_at_commit": "7e3d7af3a046c9d5972ec7c5faea6960540a014d"
 }
