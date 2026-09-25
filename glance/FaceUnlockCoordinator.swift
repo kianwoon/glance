@@ -438,6 +438,7 @@ final class FaceUnlockCoordinator {
 
         switch outcome {
         case .matched:
+            Self.log.info("scanOutcome: matched")
             // The unlock itself already happened inside observeScanWindow
             // (injectStoredPassword) regardless of UI — this only decides
             // whether anything is shown about it.
@@ -445,6 +446,7 @@ final class FaceUnlockCoordinator {
                 NotchOverlayController.shared.finish(success: true)
             }
         case .consistentlyWrongFace:
+            Self.log.info("scanOutcome: consistentlyWrongFace")
             statusMessage = "Face not recognized."
             if showsUI {
                 NotchOverlayController.shared.finish(success: false)
@@ -454,6 +456,7 @@ final class FaceUnlockCoordinator {
                 scheduleAutoRetryIfEnabled(after: headlessRetryDelay)
             }
         case .spoofSuspected:
+            Self.log.info("scanOutcome: spoofSuspected")
             statusMessage = "Couldn't confirm a live face."
             if showsUI {
                 NotchOverlayController.shared.finish(success: false)
@@ -463,6 +466,7 @@ final class FaceUnlockCoordinator {
                 scheduleAutoRetryIfEnabled(after: headlessRetryDelay)
             }
         case .noResolution:
+            Self.log.info("scanOutcome: noResolution")
             statusMessage = "No face detected."
             if showsUI {
                 // No explicit collapse call: NotchOverlayController's own
@@ -643,8 +647,10 @@ final class FaceUnlockCoordinator {
                 let livenessNote = livenessEnabled
                     ? (confirmingCue.map { "live via \($0.title)" } ?? "liveness clear")
                     : "liveness off"
-                lastOutcome = "Matched \(readyMatch.identity.name) at \(String(format: "%.3f", readyMatch.centroidSimilarity)), \(livenessNote)."
-                await pocController.injectStoredPassword(requireAuthoritativeLock: true)
+                 lastOutcome = "Matched \(readyMatch.identity.name) at \(String(format: "%.3f", readyMatch.centroidSimilarity)), \(livenessNote)."
+                 Self.log.info("inject: attempting password entry")
+                 await pocController.injectStoredPassword(requireAuthoritativeLock: true)
+
                 return .matched
             }
 
