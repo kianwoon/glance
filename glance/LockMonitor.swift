@@ -9,6 +9,7 @@ import Foundation
 import AppKit
 import CoreGraphics
 import Observation
+import OSLog
 
 /// Which signal most recently fired. `withObservationTracking`'s `onChange`
 /// doesn't say *which* tracked property changed, so observers that need to
@@ -36,6 +37,7 @@ enum LockEventKind {
 
 @Observable
 final class LockMonitor {
+    private nonisolated static let log = Logger(subsystem: "com.jonathan.glance", category: "lockmonitor")
     /// Cheap, notification-derived flag. NOT trustworthy on its own: any
     /// same-user process can post `com.apple.screenIsLocked` /
     /// `com.apple.screenIsUnlocked` — there's no sender-authenticity check.
@@ -158,6 +160,7 @@ final class LockMonitor {
     private func record(_ kind: LockEventKind) {
         lastEvent = kind
         eventCount += 1
+        Self.log.info("lockMonitor event: \(String(describing: kind), privacy: .public) eventCount=\(self.eventCount, privacy: .public) wakeEventCount=\(self.wakeEventCount, privacy: .public)")
     }
 
     /// Authoritative lock state, queried directly from the CoreGraphics session
@@ -165,8 +168,17 @@ final class LockMonitor {
     /// Returns `false` (fail-closed) if the session dictionary is unavailable.
     nonisolated static func isScreenActuallyLocked() -> Bool {
         guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any] else {
+            Self.log.info("lockCheck: dict=nil")
             return false
         }
-        return (dict["CGSSessionScreenIsLocked"] as? Bool) ?? false
+        guard let raw = dict["CGSSessionScreenIsLocked"] else {
+            Self.log.info("lockCheck: keyMissing")
+            return false
+        }
+        // CGSSession can encode this flag as a Bool, numeric value, or "1".
+        let result = (raw as? Bool)
+            ?? ((raw as? Int).map { $0 != 0 } ?? ((raw as? String).map { $0 == "1" } ?? false))
+        Self.log.info("lockCheck: value=\(String(describing: raw), privacy: .public) type=\(String(describing: type(of: raw)), privacy: .public) result=\(result, privacy: .public)")
+        return result
     }
 }

@@ -85,6 +85,7 @@ final class FaceUnlockCoordinator {
     /// auto-retry that could itself auto-retry would loop the camera for the
     /// whole time the Mac sits locked.
     private var hasAutoRetriedForCurrentLock = false
+    private var lastSpaceMonitorDecision: Bool?
     private var scanTask: Task<Void, Never>?
     /// Bumped by every `startScanCycle()`. A cycle checks this after each
     /// suspension point and bails the moment it's been superseded — see
@@ -148,13 +149,22 @@ final class FaceUnlockCoordinator {
     }
 
     private func evaluateTrigger() {
-        guard LockMonitor.isScreenActuallyLocked() else {
+        let screenLocked = LockMonitor.isScreenActuallyLocked()
+        let sleeping = lockMonitor.isSleeping
+        let enabled = isEnabled
+        let lastEvent = String(describing: lockMonitor.lastEvent)
+        Self.log.info("evaluateTrigger: lastEvent=\(lastEvent, privacy: .public) locked=\(screenLocked, privacy: .public) sleeping=\(sleeping, privacy: .public) enabled=\(enabled, privacy: .public)")
+        guard screenLocked else {
+            Self.log.info("evaluateTrigger abort: notLocked")
             hasArmedForCurrentLock = false
             hasAutoRetriedForCurrentLock = false
             disarmOverlay()
             return
         }
-        guard !lockMonitor.isSleeping else { return }
+        guard !sleeping else {
+            Self.log.info("evaluateTrigger abort: sleeping=true")
+            return
+        }
 
         // The Mac waking up — real sleep, display sleep, or the screensaver
         // stopping, `.wake` covers all three (see `LockEventKind.wake`) — is
@@ -176,23 +186,35 @@ final class FaceUnlockCoordinator {
         // to whether an auto-scan already ran this session.
         updateSpaceMonitor()
 
-        guard isEnabled, !hasArmedForCurrentLock else { return }
+        let armed = hasArmedForCurrentLock
+        guard enabled, !armed else {
+            Self.log.info("evaluateTrigger abort: enabled=\(enabled, privacy: .public) alreadyArmed=\(armed, privacy: .public)")
+            return
+        }
         // Which signal this is, independent of whether the user asked to
         // auto-scan on it. `.screenUnlocked`/`.willSleep`/`nil` never arm
         // anything (handled by the guards above / nil default), regardless
         // of trigger selection.
-        guard let signal = requiredTrigger(for: lockMonitor.lastEvent) else { return }
+        guard let signal = requiredTrigger(for: lockMonitor.lastEvent) else {
+            Self.log.info("evaluateTrigger abort: noSignal lastEvent=\(lastEvent, privacy: .public)")
+            return
+        }
         // A specific display was chosen and it isn't connected right now —
         // don't run at all rather than showing up on some other screen.
         // "Main display" (nil) always resolves to something as long as any
         // screen is connected, so this only ever bails for a pinned choice.
-        guard NotchGeometry.preferredScreen() != nil else { return }
+        guard NotchGeometry.preferredScreen() != nil else {
+            Self.log.info("evaluateTrigger abort: noPreferredScreen")
+            return
+        }
 
         guard SecureCredentialManager.isSessionUnlocked else {
+            Self.log.info("evaluateTrigger abort: sessionLocked")
             statusMessage = "Face unlock is on, but the session is locked — authenticate once from Password settings first."
             return
         }
         guard SecureCredentialManager.hasStoredPassword() else {
+            Self.log.info("evaluateTrigger abort: noStoredPassword")
             statusMessage = "Face unlock is on, but no password is stored yet."
             return
         }
@@ -202,6 +224,8 @@ final class FaceUnlockCoordinator {
         // deselected trigger no longer means "do nothing" — it means "don't
         // auto-scan for this signal," so the user can still opt in by hand.
         let shouldAutoScan = GlanceSettings.shared.unlockTriggers.contains(signal)
+        let uiEnabled = showsUI
+        Self.log.info("evaluateTrigger: signal=\(String(describing: signal), privacy: .public) shouldAutoScan=\(shouldAutoScan, privacy: .public) showsUI=\(uiEnabled, privacy: .public)")
 
         // Headless (no UI at all — see `showsUI`) has nothing to arm and no
         // way to hover, so "armed but not auto-scanning" isn't a state that
@@ -210,7 +234,10 @@ final class FaceUnlockCoordinator {
         // must NOT be set, so a later signal that *is* selected can still
         // fire (setting it here would permanently lock out the rest of this
         // lock session, since nothing ever calls `arm()` to reset it).
-        guard showsUI || shouldAutoScan else { return }
+        guard uiEnabled || shouldAutoScan else {
+            Self.log.info("evaluateTrigger abort: noUIAndNoAutoScan signal=\(String(describing: signal), privacy: .public)")
+            return
+        }
 
         hasArmedForCurrentLock = true
         lastArmedAt = .now
@@ -274,9 +301,14 @@ final class FaceUnlockCoordinator {
     /// Monitoring — that's the settings UI's job when the user opts in; here
     /// a missing grant just means "don't listen."
     private func updateSpaceMonitor() {
-        let shouldListen = isEnabled
-            && LockMonitor.isScreenActuallyLocked()
-            && SpaceKeyMonitor.hasInputMonitoringAccess()
+        let enabled = isEnabled
+        let locked = LockMonitor.isScreenActuallyLocked()
+        let inputAccess = SpaceKeyMonitor.hasInputMonitoringAccess()
+        let shouldListen = enabled && locked && inputAccess
+        if lastSpaceMonitorDecision != shouldListen {
+            Self.log.info("keyMonitor: shouldListen=\(shouldListen, privacy: .public) (enabled=\(enabled, privacy: .public) locked=\(locked, privacy: .public) inputAccess=\(inputAccess, privacy: .public))")
+            lastSpaceMonitorDecision = shouldListen
+        }
         if shouldListen {
             spaceKeyMonitor.start()
         } else {

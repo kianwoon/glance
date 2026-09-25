@@ -146,6 +146,8 @@ final class SpaceKeyMonitor {
     /// `hasInputMonitoringAccess()` first, but opening still fails closed if
     /// access was revoked between the check and here.
     func start() {
+        let access = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)
+        Self.log.info("start: inputAccess=\(access.rawValue, privacy: .public)")
         guard manager == nil else { return }
 
         let mgr = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -182,7 +184,7 @@ final class SpaceKeyMonitor {
                   IOHIDValueGetIntegerValue(value) == 1 // press/down only
             else { return }
             let monitor = Unmanaged<SpaceKeyMonitor>.fromOpaque(context).takeUnretainedValue()
-            SpaceKeyMonitor.log.info("trigger element page=\(page, privacy: .public) usage=\(usage, privacy: .public)")
+            SpaceKeyMonitor.log.info("keyDown: page=\(page, privacy: .public) usage=\(usage, privacy: .public)")
             // Scheduled on the main run loop, so this already fires on the
             // main thread; hop onto the main actor to satisfy isolation.
             Task { @MainActor in monitor.onSpaceKeyDown?() }
@@ -212,6 +214,7 @@ final class SpaceKeyMonitor {
     private func attemptOpen() {
         guard let mgr = manager else { return }
         let result = IOHIDManagerOpen(mgr, IOOptionBits(kIOHIDOptionsTypeNone))
+        Self.log.info("open: result=0x\(String(result, radix: 16), privacy: .public)")
 
         if result == kIOReturnSuccess {
             if retryCount == 0 {
