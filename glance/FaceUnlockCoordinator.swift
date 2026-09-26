@@ -81,10 +81,9 @@ final class FaceUnlockCoordinator {
     private(set) var lastOutcome: String?
 
     private var hasArmedForCurrentLock = false
-    /// One-shot per lock session, like `hasArmedForCurrentLock` — an
-    /// auto-retry that could itself auto-retry would loop the camera for the
-    /// whole time the Mac sits locked.
-    private var hasAutoRetriedForCurrentLock = false
+    /// Deadline for periodic rescans after a failed attempt — refreshed on
+    /// every failure, cleared when the lock session resets.
+    private var failedRescanDeadline: Date?
     private var lastSpaceMonitorDecision: Bool?
     private var scanTask: Task<Void, Never>?
     /// Bumped by every `startScanCycle()`. A cycle checks this after each
@@ -157,7 +156,7 @@ final class FaceUnlockCoordinator {
         guard screenLocked else {
             Self.log.info("evaluateTrigger abort: notLocked")
             hasArmedForCurrentLock = false
-            hasAutoRetriedForCurrentLock = false
+            failedRescanDeadline = nil
             disarmOverlay()
             return
         }
@@ -168,7 +167,7 @@ final class FaceUnlockCoordinator {
 
         // The Mac waking up — real sleep, display sleep, or the screensaver
         // stopping, `.wake` covers all three (see `LockEventKind.wake`) — is
-        // an explicit "let me back in," so clear the one-shot guard even if
+        // an explicit "let me back in," so clear the rescan budget even if
         // an earlier attempt this lock session already came and went.
         //
         // `isWithinRecentArmBurst` is what keeps *one* lid-open from doing
@@ -178,6 +177,7 @@ final class FaceUnlockCoordinator {
         // then fought each other over the one shared camera session.
         if lockMonitor.lastEvent == .wake, !isWithinRecentArmBurst {
             hasArmedForCurrentLock = false
+            failedRescanDeadline = nil
         }
 
         // Kept current on every lock/wake event, and before the
@@ -431,7 +431,7 @@ final class FaceUnlockCoordinator {
         )
 
         // A newer cycle now owns the camera and the overlay — leave both
-        // alone, and leave the auto-retry one-shot unspent for it too.
+        // alone, and let its failure path schedule the next rescan.
         guard generation == scanGeneration else { return }
 
         camera.stop()
@@ -480,27 +480,40 @@ final class FaceUnlockCoordinator {
         }
     }
 
-    /// Runs one more scan cycle after a failed attempt, if the user asked
-    /// for it and this lock session hasn't already used its retry.
-    ///
-    /// `delay` waits out whatever the overlay is still showing — the held
-    /// failure frame, or the quiet collapse after a timeout — so the retry
-    /// doesn't start a fresh scan underneath the previous outcome.
+    /// Schedules the first retry after the outcome's presentation delay, then
+    /// periodic five-second rescans while the current lock-session budget lasts.
     private func scheduleAutoRetryIfEnabled(after delay: Duration) {
-        guard GlanceSettings.shared.autoRetryOnce, !hasAutoRetriedForCurrentLock else { return }
-        hasAutoRetriedForCurrentLock = true
+        guard GlanceSettings.shared.autoRetryOnce else { return }
+        let firstRetry = failedRescanDeadline == nil
+        let deadline = Date().addingTimeInterval(120)
+        failedRescanDeadline = deadline
+        let retryDelay: Duration = firstRetry ? delay : .seconds(5)
+        let retrySeconds = Double(retryDelay.components.seconds)
+            + Double(retryDelay.components.attoseconds) / 1e18
+        let budget = max(0, deadline.timeIntervalSinceNow)
+        Self.log.info("rescan: in \(retrySeconds, privacy: .public)s budget=\(budget, privacy: .public)s")
+
         autoRetryTask?.cancel()
         autoRetryTask = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            try? await Task.sleep(for: retryDelay)
             guard !Task.isCancelled, let self else { return }
-            // Re-check rather than trust the delay: the user may have
-            // unlocked by password, or hovered to retry manually, while this
-            // was waiting. The overlay-phase check only applies when there's
-            // an overlay to check — headlessly there's nothing to hover, so
-            // nothing else could have already restarted the scan.
-            guard LockMonitor.isScreenActuallyLocked(), self.isEnabled else { return }
+            guard let budgetDeadline = self.failedRescanDeadline else {
+                Self.log.info("rescan skipped: noBudget")
+                return
+            }
+            guard Date() < budgetDeadline else {
+                Self.log.info("rescan skipped: budgetExpired")
+                return
+            }
+            guard LockMonitor.isScreenActuallyLocked(), self.isEnabled else {
+                Self.log.info("rescan skipped: lockedOrDisabled")
+                return
+            }
             if self.showsUI {
-                guard NotchOverlayController.shared.phase == .closed else { return }
+                guard NotchOverlayController.shared.phase == .closed else {
+                    Self.log.info("rescan skipped: overlayNotClosed")
+                    return
+                }
             }
             self.startScanCycle()
         }
