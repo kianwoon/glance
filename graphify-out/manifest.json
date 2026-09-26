@@ -102,9 +102,9 @@
     "semantic_hash": "5b25587025b1d77953481ce18bb14ddc"
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1790344920.49087,
-    "seen": 1790345034.670872,
-    "ast_hash": "840d975ac1201feb9c295a2fc47f7a57",
+    "mtime": 1790408566.0780492,
+    "seen": 1790408661.894515,
+    "ast_hash": "821bc6337aa408a543e7fc9465a96e58",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
@@ -585,6 +585,12 @@
     "mtime": 1790339201.520348,
     "seen": 1790342804.796584,
     "ast_hash": "3629a9372c593f2f39451cbd1c2558a4",
+    "semantic_hash": ""
+  },
+  ".opencode/MEMORY/2026-09-25-tcc-denied-listenevent-and-self-signed-signing-recipe.md": {
+    "mtime": 1790346096.6350749,
+    "seen": 1790408661.894551,
+    "ast_hash": "5ce3edaaaa940dba31206680c0140026",
     "semantic_hash": ""
   }
 }

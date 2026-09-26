@@ -1,0 +1,590 @@
+{
+  "glance/AppEnvironment.swift": {
+    "mtime": 1790337963.2096217,
+    "seen": 1790338017.73379,
+    "ast_hash": "d17f4eb4601911159fd0d43c9222999c",
+    "semantic_hash": ""
+  },
+  "glance/ArcFaceEmbedder.swift": {
+    "mtime": 1788920040.0989244,
+    "seen": 1788920582.662735,
+    "ast_hash": "5b4dd4a5c414d0512405a6148634855f",
+    "semantic_hash": "5b4dd4a5c414d0512405a6148634855f"
+  },
+  "glance/Assets.xcassets/AccentColor.colorset/Contents.json": {
+    "mtime": 1788920040.099033,
+    "seen": 1788920582.662736,
+    "ast_hash": "55019f7265dde0a78318b0807f98e847",
+    "semantic_hash": "55019f7265dde0a78318b0807f98e847"
+  },
+  "glance/Assets.xcassets/Contents.json": {
+    "mtime": 1788920040.0990825,
+    "seen": 1788920582.662736,
+    "ast_hash": "9deb2ada1cc834bbebf8bbad9c8978a1",
+    "semantic_hash": "9deb2ada1cc834bbebf8bbad9c8978a1"
+  },
+  "glance/Assets.xcassets/MenuBarIcon.imageset/Contents.json": {
+    "mtime": 1788920040.0991552,
+    "seen": 1788920582.662736,
+    "ast_hash": "5e654bc635743d912179b914608db370",
+    "semantic_hash": "5e654bc635743d912179b914608db370"
+  },
+  "glance/Assets.xcassets/YourFaceIcon.imageset/Contents.json": {
+    "mtime": 1788920040.099279,
+    "seen": 1788920582.662737,
+    "ast_hash": "75baaf791ddb0cd542ba80867c0eae6b",
+    "semantic_hash": "75baaf791ddb0cd542ba80867c0eae6b"
+  },
+  "glance/Assets.xcassets/appicon.imageset/Contents.json": {
+    "mtime": 1788920040.0993938,
+    "seen": 1788920582.662737,
+    "ast_hash": "0458a1eb4128004bf6eb512d3389b24c",
+    "semantic_hash": "0458a1eb4128004bf6eb512d3389b24c"
+  },
+  "glance/CameraDeviceCatalog.swift": {
+    "mtime": 1788920040.1033883,
+    "seen": 1788920582.6627378,
+    "ast_hash": "5b268a5d28eed0c709464dfcf1d52ddc",
+    "semantic_hash": "5b268a5d28eed0c709464dfcf1d52ddc"
+  },
+  "glance/CameraManager.swift": {
+    "mtime": 1788920040.1034958,
+    "seen": 1788920582.6627378,
+    "ast_hash": "48f30937008f5b2d9d896b733d4531ff",
+    "semantic_hash": "48f30937008f5b2d9d896b733d4531ff"
+  },
+  "glance/CameraPreviewView.swift": {
+    "mtime": 1788920040.1035693,
+    "seen": 1788920582.6627378,
+    "ast_hash": "47ece5d993462dd7570724e27982c2ea",
+    "semantic_hash": "47ece5d993462dd7570724e27982c2ea"
+  },
+  "glance/FaceAligner.swift": {
+    "mtime": 1788920040.1036482,
+    "seen": 1788920582.662739,
+    "ast_hash": "3c5da067f3f1367584429abd12c36a85",
+    "semantic_hash": "3c5da067f3f1367584429abd12c36a85"
+  },
+  "glance/FaceDetector.swift": {
+    "mtime": 1788920040.1037273,
+    "seen": 1788920582.662739,
+    "ast_hash": "0cae1eaa0c2489e2bc4a9b7d103174ba",
+    "semantic_hash": "0cae1eaa0c2489e2bc4a9b7d103174ba"
+  },
+  "glance/FaceEmbedder.swift": {
+    "mtime": 1788920040.103799,
+    "seen": 1788920582.662739,
+    "ast_hash": "115ed25b156aada40ef27c0dcc88a2d4",
+    "semantic_hash": "115ed25b156aada40ef27c0dcc88a2d4"
+  },
+  "glance/FaceEnrollmentStore.swift": {
+    "mtime": 1788920040.1038787,
+    "seen": 1788920582.66274,
+    "ast_hash": "87edeb16b452c1bdb4ca1504be1bf7be",
+    "semantic_hash": "87edeb16b452c1bdb4ca1504be1bf7be"
+  },
+  "glance/FaceLabController.swift": {
+    "mtime": 1788920040.1039548,
+    "seen": 1788920582.66274,
+    "ast_hash": "ee092ed7344b1a3b124a80babdef987a",
+    "semantic_hash": "ee092ed7344b1a3b124a80babdef987a"
+  },
+  "glance/FaceLabView.swift": {
+    "mtime": 1788920040.1040354,
+    "seen": 1788920582.66274,
+    "ast_hash": "f0326ff0c0602da880d399eb40ea1935",
+    "semantic_hash": "f0326ff0c0602da880d399eb40ea1935"
+  },
+  "glance/FaceRecognitionPipeline.swift": {
+    "mtime": 1788920040.1041946,
+    "seen": 1788920582.662741,
+    "ast_hash": "5b25587025b1d77953481ce18bb14ddc",
+    "semantic_hash": "5b25587025b1d77953481ce18bb14ddc"
+  },
+  "glance/FaceUnlockCoordinator.swift": {
+    "mtime": 1790344920.49087,
+    "seen": 1790345034.670872,
+    "ast_hash": "840d975ac1201feb9c295a2fc47f7a57",
+    "semantic_hash": ""
+  },
+  "glance/KeychainManager.swift": {
+    "mtime": 1790338930.0600388,
+    "seen": 1790339010.579079,
+    "ast_hash": "de01a5d0b19e4b40b17b351f265bb5b8",
+    "semantic_hash": ""
+  },
+  "glance/KeystrokeInjector.swift": {
+    "mtime": 1789371581.7360435,
+    "seen": 1790338017.733808,
+    "ast_hash": "eeeca2526ff31381757e2c6d6c1aaae8",
+    "semantic_hash": ""
+  },
+  "glance/LaunchAtLogin.swift": {
+    "mtime": 1788920040.1045272,
+    "seen": 1788920582.662742,
+    "ast_hash": "9e2b99c6c03204657291f7c8849b6f0f",
+    "semantic_hash": "9e2b99c6c03204657291f7c8849b6f0f"
+  },
+  "glance/Liveness/DeviceBezelDetector.swift": {
+    "mtime": 1788920040.1046197,
+    "seen": 1788920582.662743,
+    "ast_hash": "9a44a72d075afad882b09967b7bbf3b0",
+    "semantic_hash": "9a44a72d075afad882b09967b7bbf3b0"
+  },
+  "glance/Liveness/GeometryLiveness.swift": {
+    "mtime": 1788920040.104693,
+    "seen": 1788920582.662743,
+    "ast_hash": "11843a8b1233efab979437675c53a3be",
+    "semantic_hash": "11843a8b1233efab979437675c53a3be"
+  },
+  "glance/Liveness/GlareCue.swift": {
+    "mtime": 1788920040.104753,
+    "seen": 1788920582.662744,
+    "ast_hash": "2370b6c9e7a76332cacf759f3006c830",
+    "semantic_hash": "2370b6c9e7a76332cacf759f3006c830"
+  },
+  "glance/Liveness/GlareCueExtractor.swift": {
+    "mtime": 1788920040.104808,
+    "seen": 1788920582.662744,
+    "ast_hash": "b162005d256ef05f47e9b2ea7307c662",
+    "semantic_hash": "b162005d256ef05f47e9b2ea7307c662"
+  },
+  "glance/Liveness/LandmarkGeometry.swift": {
+    "mtime": 1788920040.1048937,
+    "seen": 1788920582.662744,
+    "ast_hash": "23e5c45d30498118f6265f90819d5a7b",
+    "semantic_hash": "23e5c45d30498118f6265f90819d5a7b"
+  },
+  "glance/Liveness/LivenessAnalyzer.swift": {
+    "mtime": 1788920040.1049516,
+    "seen": 1788920582.662745,
+    "ast_hash": "c81f527c0250b84ce81032bcf6277e03",
+    "semantic_hash": "c81f527c0250b84ce81032bcf6277e03"
+  },
+  "glance/Liveness/LivenessCues.swift": {
+    "mtime": 1788920040.10503,
+    "seen": 1788920582.662745,
+    "ast_hash": "a1e0b926264c2170dc5b2b4f19bb2ae7",
+    "semantic_hash": "a1e0b926264c2170dc5b2b4f19bb2ae7"
+  },
+  "glance/Liveness/LivenessFeatures.swift": {
+    "mtime": 1788920040.1050992,
+    "seen": 1788920582.662745,
+    "ast_hash": "7fe02ab3fce57382f1d94d0bc8b5bdcc",
+    "semantic_hash": "7fe02ab3fce57382f1d94d0bc8b5bdcc"
+  },
+  "glance/Liveness/LivenessScoring.swift": {
+    "mtime": 1788920040.105279,
+    "seen": 1788920582.662745,
+    "ast_hash": "b53d80f62bc972f526660c0ac335641d",
+    "semantic_hash": "b53d80f62bc972f526660c0ac335641d"
+  },
+  "glance/LockMonitor.swift": {
+    "mtime": 1790342586.5624254,
+    "seen": 1790342804.796561,
+    "ast_hash": "541e6f6fd9dc9487b835cdf7df028af3",
+    "semantic_hash": ""
+  },
+  "glance/Models/ArcFace.mlpackage/Manifest.json": {
+    "mtime": 1788920040.122511,
+    "seen": 1788920582.6627462,
+    "ast_hash": "581d1c10cdf25ccb3320e2bb6a8338b6",
+    "semantic_hash": "581d1c10cdf25ccb3320e2bb6a8338b6"
+  },
+  "glance/NotchOverlay/MinimalUnlockView.swift": {
+    "mtime": 1788920040.1225927,
+    "seen": 1788920582.662747,
+    "ast_hash": "65d9e2cb3cf3576ffb6126ac9e57419c",
+    "semantic_hash": "65d9e2cb3cf3576ffb6126ac9e57419c"
+  },
+  "glance/NotchOverlay/NotchGeometry.swift": {
+    "mtime": 1788939569.229118,
+    "seen": 1790338017.733815,
+    "ast_hash": "852799cd35afce1d14744d02e8827a4f",
+    "semantic_hash": ""
+  },
+  "glance/NotchOverlay/NotchOverlayController.swift": {
+    "mtime": 1788920040.1227915,
+    "seen": 1788920582.662747,
+    "ast_hash": "95d6fea41315a429f94b543ea7d6a638",
+    "semantic_hash": "95d6fea41315a429f94b543ea7d6a638"
+  },
+  "glance/NotchOverlay/NotchOverlayView.swift": {
+    "mtime": 1788920040.122901,
+    "seen": 1788920582.6627479,
+    "ast_hash": "ab9566925311bf2cb3022e5165f9dbd2",
+    "semantic_hash": "ab9566925311bf2cb3022e5165f9dbd2"
+  },
+  "glance/NotchOverlay/NotchPanelStyle.swift": {
+    "mtime": 1788920040.1229596,
+    "seen": 1788920582.6627479,
+    "ast_hash": "fafd51570b3597ae904acd8d1082533e",
+    "semantic_hash": "fafd51570b3597ae904acd8d1082533e"
+  },
+  "glance/NotchOverlay/NotchShape.swift": {
+    "mtime": 1788920040.1230998,
+    "seen": 1788920582.6627479,
+    "ast_hash": "93958a46f0f5abfeeb67089992f5c770",
+    "semantic_hash": "93958a46f0f5abfeeb67089992f5c770"
+  },
+  "glance/NotchOverlay/NotchSkyLight.swift": {
+    "mtime": 1788920040.1231728,
+    "seen": 1788920582.6627488,
+    "ast_hash": "30d8866fba723334a4544a1476333d96",
+    "semantic_hash": "30d8866fba723334a4544a1476333d96"
+  },
+  "glance/NotchOverlay/NotchWindow.swift": {
+    "mtime": 1788920040.1232288,
+    "seen": 1788920582.6627488,
+    "ast_hash": "bc2245fe7ab18744585ca6c4c598c51a",
+    "semantic_hash": "bc2245fe7ab18744585ca6c4c598c51a"
+  },
+  "glance/NotchOverlay/NotchWindowController.swift": {
+    "mtime": 1788920040.1232889,
+    "seen": 1788920582.6627488,
+    "ast_hash": "bf5a8268e60017952497c598bb3c83e7",
+    "semantic_hash": "bf5a8268e60017952497c598bb3c83e7"
+  },
+  "glance/NotchOverlay/ScanAnimationView.swift": {
+    "mtime": 1788920040.1233618,
+    "seen": 1788920582.6627488,
+    "ast_hash": "8defc3f7179dbe4f44f2caba54287fcf",
+    "semantic_hash": "8defc3f7179dbe4f44f2caba54287fcf"
+  },
+  "glance/Onboarding/AnimatedCheckmark.swift": {
+    "mtime": 1788920040.1234436,
+    "seen": 1788920582.66275,
+    "ast_hash": "fbef5c967840215bbb3a1654e0fb8122",
+    "semantic_hash": "fbef5c967840215bbb3a1654e0fb8122"
+  },
+  "glance/Onboarding/EnrollmentDirectionSweep.swift": {
+    "mtime": 1788920040.1235197,
+    "seen": 1788920582.66275,
+    "ast_hash": "b6125027f428f47f4f1621c16acdff4b",
+    "semantic_hash": "b6125027f428f47f4f1621c16acdff4b"
+  },
+  "glance/Onboarding/EnrollmentRingView.swift": {
+    "mtime": 1788920040.1235912,
+    "seen": 1788920582.662751,
+    "ast_hash": "53ba4fe8c6845e7e933b258202844d3f",
+    "semantic_hash": "53ba4fe8c6845e7e933b258202844d3f"
+  },
+  "glance/Onboarding/EnrollmentSweepWindowController.swift": {
+    "mtime": 1788920040.123675,
+    "seen": 1788920582.662751,
+    "ast_hash": "ae2f7e7de13fc29ec4dc07d39302a3b7",
+    "semantic_hash": "ae2f7e7de13fc29ec4dc07d39302a3b7"
+  },
+  "glance/Onboarding/GlanceTheme.swift": {
+    "mtime": 1788920040.1237366,
+    "seen": 1788920582.662751,
+    "ast_hash": "d62bf994b371645754649ff9acdf2e4a",
+    "semantic_hash": "d62bf994b371645754649ff9acdf2e4a"
+  },
+  "glance/Onboarding/LoopingVideoView.swift": {
+    "mtime": 1788920040.1250372,
+    "seen": 1788920582.662752,
+    "ast_hash": "6e78becd5f496dd6a4ca5fe8187c1445",
+    "semantic_hash": "6e78becd5f496dd6a4ca5fe8187c1445"
+  },
+  "glance/Onboarding/OnboardingController.swift": {
+    "mtime": 1788920040.1257617,
+    "seen": 1788920582.662752,
+    "ast_hash": "e9539568ada9eb2b9c5106a3815304a5",
+    "semantic_hash": "e9539568ada9eb2b9c5106a3815304a5"
+  },
+  "glance/Onboarding/OnboardingControls.swift": {
+    "mtime": 1788920040.125949,
+    "seen": 1788920582.662752,
+    "ast_hash": "f8d7321e5bf879176eedf37018d289e1",
+    "semantic_hash": "f8d7321e5bf879176eedf37018d289e1"
+  },
+  "glance/Onboarding/OnboardingMetrics.swift": {
+    "mtime": 1788920040.12606,
+    "seen": 1788920582.662753,
+    "ast_hash": "bab6ed4ee9dd2a7ffa78644273b98e62",
+    "semantic_hash": "bab6ed4ee9dd2a7ffa78644273b98e62"
+  },
+  "glance/Onboarding/OnboardingNotchView.swift": {
+    "mtime": 1788920040.1261368,
+    "seen": 1788920582.662753,
+    "ast_hash": "3c79cd1675a34daa2273e538a170968e",
+    "semantic_hash": "3c79cd1675a34daa2273e538a170968e"
+  },
+  "glance/Onboarding/OnboardingStepViews.swift": {
+    "mtime": 1788920040.1262228,
+    "seen": 1788920582.662753,
+    "ast_hash": "f3e5f8b027b509b125c17bca2492f3b4",
+    "semantic_hash": "f3e5f8b027b509b125c17bca2492f3b4"
+  },
+  "glance/POCController.swift": {
+    "mtime": 1790337959.7676835,
+    "seen": 1790338017.733825,
+    "ast_hash": "a4861faf1f054da6403804917157618f",
+    "semantic_hash": ""
+  },
+  "glance/SecureCredentialManager.swift": {
+    "mtime": 1790338943.4337313,
+    "seen": 1790339010.579102,
+    "ast_hash": "625f6c07525d4f1b37d6d22e746687f4",
+    "semantic_hash": ""
+  },
+  "glance/SecureFaceStore.swift": {
+    "mtime": 1788920040.1314058,
+    "seen": 1788920582.662754,
+    "ast_hash": "a5a58421bffc82a7a6febc3a3696a912",
+    "semantic_hash": "a5a58421bffc82a7a6febc3a3696a912"
+  },
+  "glance/SessionAutoLocker.swift": {
+    "mtime": 1788920040.1314747,
+    "seen": 1788920582.662755,
+    "ast_hash": "ff6a2e1da361c4898666ff5ac6589fd1",
+    "semantic_hash": "ff6a2e1da361c4898666ff5ac6589fd1"
+  },
+  "glance/Settings/GlanceSettings.swift": {
+    "mtime": 1790337989.3092325,
+    "seen": 1790338017.733827,
+    "ast_hash": "4e666fe0c1fefe8b8f4ac172aa701b18",
+    "semantic_hash": ""
+  },
+  "glance/Settings/Pages/AboutSettingsPage.swift": {
+    "mtime": 1788920040.1317222,
+    "seen": 1788920582.6627562,
+    "ast_hash": "dd1fd8e86c032a7026aa82dfceebcd30",
+    "semantic_hash": "dd1fd8e86c032a7026aa82dfceebcd30"
+  },
+  "glance/Settings/Pages/CameraSettingsPage.swift": {
+    "mtime": 1788920040.1318963,
+    "seen": 1788920582.6627562,
+    "ast_hash": "a9ca09da5e4726210265f5f4aee88eae",
+    "semantic_hash": "a9ca09da5e4726210265f5f4aee88eae"
+  },
+  "glance/Settings/Pages/GeneralSettingsPage.swift": {
+    "mtime": 1788920040.1320639,
+    "seen": 1788920582.6627562,
+    "ast_hash": "b320acb58a3893fd4d079919039257db",
+    "semantic_hash": "b320acb58a3893fd4d079919039257db"
+  },
+  "glance/Settings/Pages/PasswordSettingsPage.swift": {
+    "mtime": 1788920040.132158,
+    "seen": 1788920582.6627572,
+    "ast_hash": "80fd10f5856cd2fa31189a95e702e56b",
+    "semantic_hash": "80fd10f5856cd2fa31189a95e702e56b"
+  },
+  "glance/Settings/Pages/RecognitionSettingsPage.swift": {
+    "mtime": 1788920040.1322365,
+    "seen": 1788920582.6627572,
+    "ast_hash": "9cd41bdf5a4ed2dcb8dfd55e666e1c76",
+    "semantic_hash": "9cd41bdf5a4ed2dcb8dfd55e666e1c76"
+  },
+  "glance/Settings/Pages/YourFaceSettingsPage.swift": {
+    "mtime": 1788920040.1323225,
+    "seen": 1788920582.6627572,
+    "ast_hash": "8690fcd9d22acdaea47147c5550eda9a",
+    "semantic_hash": "8690fcd9d22acdaea47147c5550eda9a"
+  },
+  "glance/Settings/SettingsControls.swift": {
+    "mtime": 1790337992.543246,
+    "seen": 1790338017.73383,
+    "ast_hash": "0aef8e8397aad3770bebd757bcf51d7e",
+    "semantic_hash": ""
+  },
+  "glance/Settings/SettingsMetrics.swift": {
+    "mtime": 1788920040.1325755,
+    "seen": 1788920582.6627579,
+    "ast_hash": "1fe253a7d22497de4108004369ec0715",
+    "semantic_hash": "1fe253a7d22497de4108004369ec0715"
+  },
+  "glance/Settings/SettingsSidebar.swift": {
+    "mtime": 1789376103.862432,
+    "seen": 1790338017.733831,
+    "ast_hash": "6e000cdcebbbb70a7cdd56a9fe8ee529",
+    "semantic_hash": ""
+  },
+  "glance/Settings/SettingsTab.swift": {
+    "mtime": 1788920040.1327357,
+    "seen": 1788920582.6627588,
+    "ast_hash": "8ce349b27ca11eab4f5db720d1a87f17",
+    "semantic_hash": "8ce349b27ca11eab4f5db720d1a87f17"
+  },
+  "glance/Settings/SettingsWindowView.swift": {
+    "mtime": 1788920040.132897,
+    "seen": 1788920582.6627588,
+    "ast_hash": "fbb660918cef7430139e2cf5a1c6b488",
+    "semantic_hash": "fbb660918cef7430139e2cf5a1c6b488"
+  },
+  "glance/SpaceKeyMonitor.swift": {
+    "mtime": 1790342700.5133958,
+    "seen": 1790342804.796581,
+    "ast_hash": "048ef88cac151fc5212820d980dd3c7e",
+    "semantic_hash": ""
+  },
+  "glance/Updater/UpdaterController.swift": {
+    "mtime": 1788920040.1331658,
+    "seen": 1788920582.66276,
+    "ast_hash": "aeabd815b624a5118f3a8641c3fbfd42",
+    "semantic_hash": "aeabd815b624a5118f3a8641c3fbfd42"
+  },
+  "glance/glanceApp.swift": {
+    "mtime": 1788920040.1333356,
+    "seen": 1788920582.66276,
+    "ast_hash": "9a2ed6908e7a408e2c14e521254275f4",
+    "semantic_hash": "9a2ed6908e7a408e2c14e521254275f4"
+  },
+  "glance/glanceicon.icon/icon.json": {
+    "mtime": 1788920040.1336005,
+    "seen": 1788920582.66276,
+    "ast_hash": "0d3e1149262bdec7a2891463d809c08e",
+    "semantic_hash": "0d3e1149262bdec7a2891463d809c08e"
+  },
+  "tools/convert_arcface.py": {
+    "mtime": 1788920040.1337829,
+    "seen": 1788920582.662761,
+    "ast_hash": "66b0814e975f6d94faf3ace6feb59bfe",
+    "semantic_hash": "66b0814e975f6d94faf3ace6feb59bfe"
+  },
+  "tools/glare_cue_probe.swift": {
+    "mtime": 1788920040.133858,
+    "seen": 1788920582.662761,
+    "ast_hash": "63cdd7e9a7104f533e92fc3b399f332b",
+    "semantic_hash": "63cdd7e9a7104f533e92fc3b399f332b"
+  },
+  "tools/liveness_selftest.swift": {
+    "mtime": 1788920040.1339588,
+    "seen": 1788920582.662761,
+    "ast_hash": "cbc71276e265e154dfee12f59c3c94e9",
+    "semantic_hash": "cbc71276e265e154dfee12f59c3c94e9"
+  },
+  "README.md": {
+    "mtime": 1788920040.0983605,
+    "seen": 1788920582.662762,
+    "ast_hash": "227e9cc19143e32e554fa001946f3aab",
+    "semantic_hash": "227e9cc19143e32e554fa001946f3aab"
+  },
+  "tools/README.md": {
+    "mtime": 1788920040.1337059,
+    "seen": 1788920582.662762,
+    "ast_hash": "30c6f1d5a0f2d56b82477329c8046c06",
+    "semantic_hash": "30c6f1d5a0f2d56b82477329c8046c06"
+  },
+  "tools/requirements.txt": {
+    "mtime": 1788920040.1340182,
+    "seen": 1788920582.662763,
+    "ast_hash": "cece47ec9e6242d6f6b0ac3eb8c812e0",
+    "semantic_hash": "cece47ec9e6242d6f6b0ac3eb8c812e0"
+  },
+  "glance/Assets.xcassets/MenuBarIcon.imageset/MenuBarIcon.svg": {
+    "mtime": 1788920040.099201,
+    "seen": 1788920582.662763,
+    "ast_hash": "c2cf8369943d8c4b8516ab142c5d4039",
+    "semantic_hash": "c2cf8369943d8c4b8516ab142c5d4039"
+  },
+  "glance/Assets.xcassets/YourFaceIcon.imageset/YourFaceIcon.svg": {
+    "mtime": 1788920040.0993235,
+    "seen": 1788920582.662763,
+    "ast_hash": "9bb201e81451febbd27d58609cb7990a",
+    "semantic_hash": "9bb201e81451febbd27d58609cb7990a"
+  },
+  "glance/Assets.xcassets/appicon.imageset/appicon.png": {
+    "mtime": 1788920040.1032815,
+    "seen": 1788920582.662764,
+    "ast_hash": "0ba1e6fdb2980a0e24a3e49faa37895e",
+    "semantic_hash": "0ba1e6fdb2980a0e24a3e49faa37895e"
+  },
+  "glance/Resources/glance-logo.svg": {
+    "mtime": 1788920040.1264327,
+    "seen": 1788920582.662764,
+    "ast_hash": "293820317fe483866c101b0ce779a583",
+    "semantic_hash": "293820317fe483866c101b0ce779a583"
+  },
+  "glance/Resources/unlockstatic.png": {
+    "mtime": 1788920040.1301703,
+    "seen": 1788920582.662764,
+    "ast_hash": "66358d2457cdab24a90458cdaa973d9f",
+    "semantic_hash": "66358d2457cdab24a90458cdaa973d9f"
+  },
+  "glance/glanceicon.icon/Assets/Group 2.svg": {
+    "mtime": 1788920040.1334786,
+    "seen": 1788920582.662765,
+    "ast_hash": "93603b04c318091a9899a7d91c5a577c",
+    "semantic_hash": "93603b04c318091a9899a7d91c5a577c"
+  },
+  "glance/glanceicon.icon/Assets/Rectangle 6.svg": {
+    "mtime": 1788920040.1335416,
+    "seen": 1788920582.662765,
+    "ast_hash": "579917c5f37cd646c5a7be940b6ce4cb",
+    "semantic_hash": "579917c5f37cd646c5a7be940b6ce4cb"
+  },
+  "glance/Resources/idleanimation.mp4": {
+    "mtime": 1788920040.1271846,
+    "seen": 1788920582.662766,
+    "ast_hash": "d9eedfbc63819f8ca8c3c80b420d6756",
+    "semantic_hash": "d9eedfbc63819f8ca8c3c80b420d6756"
+  },
+  "glance/Resources/logoanimation.mp4": {
+    "mtime": 1788920040.1292226,
+    "seen": 1788920582.662766,
+    "ast_hash": "eeef3489873f0910f1423fe43c71224f",
+    "semantic_hash": "eeef3489873f0910f1423fe43c71224f"
+  },
+  "glance/Resources/unlockanimation.mp4": {
+    "mtime": 1788920040.1299553,
+    "seen": 1788920582.662766,
+    "ast_hash": "6abc038b44460e434aa709e51462170b",
+    "semantic_hash": "6abc038b44460e434aa709e51462170b"
+  },
+  "glance/Resources/unsuccessfulunlockanimation.mp4": {
+    "mtime": 1788920040.1311908,
+    "seen": 1788920582.6627672,
+    "ast_hash": "ab2388b57c3e4d090b6fc553120860e0",
+    "semantic_hash": "ab2388b57c3e4d090b6fc553120860e0"
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+    "mtime": 1788940858.048802,
+    "seen": 1790338017.733797,
+    "ast_hash": "199e46489139f2ff46ce30d620e8942a",
+    "semantic_hash": ""
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/icon_1024x1024.png": {
+    "mtime": 1788940850.55761,
+    "seen": 1790338017.733838,
+    "ast_hash": "0ba1e6fdb2980a0e24a3e49faa37895e",
+    "semantic_hash": ""
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/icon_128x128.png": {
+    "mtime": 1788940850.446897,
+    "seen": 1790338017.733839,
+    "ast_hash": "bdec8052fcb67b60641f81fcb0ca5076",
+    "semantic_hash": ""
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/icon_16x16.png": {
+    "mtime": 1788940850.3646178,
+    "seen": 1790338017.733839,
+    "ast_hash": "8da81c9910975400eb693fd37208e561",
+    "semantic_hash": ""
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/icon_256x256.png": {
+    "mtime": 1788940850.4903355,
+    "seen": 1790338017.73384,
+    "ast_hash": "26f2eff3e84ac223e5ef09f53982f18b",
+    "semantic_hash": ""
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/icon_32x32.png": {
+    "mtime": 1788940850.4068022,
+    "seen": 1790338017.73384,
+    "ast_hash": "54b8a7887bbfa9cff271d2f3ad0f9616",
+    "semantic_hash": ""
+  },
+  "glance/Assets.xcassets/AppIcon.appiconset/icon_512x512.png": {
+    "mtime": 1788940850.5389273,
+    "seen": 1790338017.733841,
+    "ast_hash": "9f6418d7436f3ff03b310ead3fd1694c",
+    "semantic_hash": ""
+  },
+  ".opencode/MEMORY/2026-09-25-silent-keychain-reads-need-kSecUseAuthenticationUIFail.md": {
+    "mtime": 1790339201.520348,
+    "seen": 1790342804.796584,
+    "ast_hash": "3629a9372c593f2f39451cbd1c2558a4",
+    "semantic_hash": ""
+  }
+}
