@@ -1,8 +1,8 @@
 {
   "glance/AppEnvironment.swift": {
-    "mtime": 1795714965.5463588,
-    "seen": 1795715590.294243,
-    "ast_hash": "d17f4eb4601911159fd0d43c9222999c",
+    "mtime": 1795716105.5493355,
+    "seen": 1795716296.801873,
+    "ast_hash": "a3b45e461651d48a3d17dbb1b2579f8a",
     "semantic_hash": ""
   },
   "glance/ArcFaceEmbedder.swift": {
@@ -102,15 +102,15 @@
     "semantic_hash": "5b25587025b1d77953481ce18bb14ddc"
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1795715533.9574747,
-    "seen": 1795715590.294257,
-    "ast_hash": "0346cf4a01e6cbbf04135542c5e97568",
+    "mtime": 1795716262.9281113,
+    "seen": 1795716296.8018901,
+    "ast_hash": "88c9ca50cc8f5f11c749e16867b09a6e",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
-    "mtime": 1795714965.5488458,
-    "seen": 1795715590.294257,
-    "ast_hash": "de01a5d0b19e4b40b17b351f265bb5b8",
+    "mtime": 1795716256.3097837,
+    "seen": 1795716296.801891,
+    "ast_hash": "b0ee18ed1d468fd46347c1b67f934d79",
     "semantic_hash": ""
   },
   "glance/KeystrokeInjector.swift": {
@@ -162,10 +162,10 @@
     "semantic_hash": "c81f527c0250b84ce81032bcf6277e03"
   },
   "glance/Liveness/LivenessCues.swift": {
-    "mtime": 1795714965.5436635,
-    "seen": 1795715590.294261,
-    "ast_hash": "a1e0b926264c2170dc5b2b4f19bb2ae7",
-    "semantic_hash": "a1e0b926264c2170dc5b2b4f19bb2ae7"
+    "mtime": 1795716109.1622112,
+    "seen": 1795716296.801898,
+    "ast_hash": "3e104e941769373e89c908e61b42e29a",
+    "semantic_hash": ""
   },
   "glance/Liveness/LivenessFeatures.swift": {
     "mtime": 1795714965.544383,
@@ -318,15 +318,15 @@
     "semantic_hash": "f3e5f8b027b509b125c17bca2492f3b4"
   },
   "glance/POCController.swift": {
-    "mtime": 1795715474.1062243,
-    "seen": 1795715590.2942731,
-    "ast_hash": "61b2a90117ba08a88eab8448e4a2325c",
+    "mtime": 1795716104.7748582,
+    "seen": 1795716296.80191,
+    "ast_hash": "83ba61443eccfa066b16b42affea9448",
     "semantic_hash": ""
   },
   "glance/SecureCredentialManager.swift": {
-    "mtime": 1795714965.5700946,
-    "seen": 1795715590.2942731,
-    "ast_hash": "625f6c07525d4f1b37d6d22e746687f4",
+    "mtime": 1795716253.1636899,
+    "seen": 1795716296.801911,
+    "ast_hash": "a6dc13ebb2f19f4593cbad9ceb85a0e0",
     "semantic_hash": ""
   },
   "glance/SecureFaceStore.swift": {
@@ -342,9 +342,9 @@
     "semantic_hash": "ff6a2e1da361c4898666ff5ac6589fd1"
   },
   "glance/Settings/GlanceSettings.swift": {
-    "mtime": 1795715490.1137419,
-    "seen": 1795715590.294274,
-    "ast_hash": "2be15af691615de42a40f360762cc8af",
+    "mtime": 1795716107.8764286,
+    "seen": 1795716296.801912,
+    "ast_hash": "b061ef6335e357834bdcedaf856c717b",
     "semantic_hash": ""
   },
   "glance/Settings/Pages/AboutSettingsPage.swift": {
@@ -456,10 +456,10 @@
     "semantic_hash": "cbc71276e265e154dfee12f59c3c94e9"
   },
   "README.md": {
-    "mtime": 1795714965.5424006,
-    "seen": 1795715590.2942872,
-    "ast_hash": "227e9cc19143e32e554fa001946f3aab",
-    "semantic_hash": "227e9cc19143e32e554fa001946f3aab"
+    "mtime": 1795716271.8872776,
+    "seen": 1795716296.801924,
+    "ast_hash": "fcbbdbd660360a464d8a415e794d3054",
+    "semantic_hash": ""
   },
   "tools/README.md": {
     "mtime": 1795714965.5655634,
@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   ".opencode/MEMORY/2026-09-25-silent-keychain-reads-need-kSecUseAuthenticationUIFail.md": {
-    "mtime": 1795714965.5408661,
-    "seen": 1795715590.294283,
-    "ast_hash": "3629a9372c593f2f39451cbd1c2558a4",
+    "mtime": 1795716271.8874273,
+    "seen": 1795716296.801922,
+    "ast_hash": "2198ae12e9c89bdf8bde3ea46896e817",
     "semantic_hash": ""
   },
   ".opencode/MEMORY/2026-09-25-tcc-denied-listenevent-and-self-signed-signing-recipe.md": {
