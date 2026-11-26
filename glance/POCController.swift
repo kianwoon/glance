@@ -57,11 +57,12 @@ final class POCController {
         }
     }
 
-    func unlockSessionSilently() async {
-        let unlocked = await Task.detached(priority: .userInitiated) {
-            SecureCredentialManager.unlockSessionSilently()
-        }.value
-        isSessionUnlocked = unlocked
+    /// Launch-time unlock: prompts for Touch ID only when Glance is already
+    /// set up (something is encrypted under the session key). On a fresh
+    /// install onboarding owns the first unlock, so nothing is shown here.
+    func unlockSessionIfSetUp() async {
+        guard SecureCredentialManager.hasSessionEncryptedData else { return }
+        await unlockSession()
     }
 
     func lockSession() {

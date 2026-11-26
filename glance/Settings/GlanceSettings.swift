@@ -315,14 +315,13 @@ final class GlanceSettings {
         // Recognition page) — see RecognitionSettingsPage.swift.
         matchThreshold = defaults.object(forKey: Key.matchThreshold) as? Float ?? MatchConfidenceLevel.standard.threshold
         livenessChecksEnabled = defaults.object(forKey: Key.livenessChecksEnabled) as? Bool ?? true
-        // Light by default, deliberately. Heavy requires one of flat-vs-3D,
-        // depth/pose, or a blink to actually fire before it will unlock —
-        // and a real user who holds still and doesn't blink produces none
-        // of them, which would leave them unable to unlock at all. Light
-        // still rejects the attack this app most needs to catch (a face on
-        // a phone screen) without ever blocking a legitimate scan.
+        // Heavy by default, deliberately. Light only runs deny cues (glare,
+        // device-screen tells), so a matte printed photo passes it. Heavy
+        // also requires a confirm cue (blink / 3D pose) a static photo
+        // can't produce. Light remains selectable for users who can't
+        // trigger a confirm cue.
         livenessMode = defaults.string(forKey: Key.livenessMode)
-            .flatMap(LivenessMode.init(rawValue:)) ?? .light
+            .flatMap(LivenessMode.init(rawValue:)) ?? .heavy
         // Matches `DetectionDistanceLevel.standard` ("Default" on the
         // Recognition page) — see RecognitionSettingsPage.swift.
         minimumFaceWidth = defaults.object(forKey: Key.minimumFaceWidth) as? Float ?? 0.21

@@ -103,8 +103,8 @@ enum LivenessCue: String, CaseIterable, Hashable, Identifiable {
 enum LivenessMode: String, CaseIterable, Identifiable, Sendable {
     /// Deny-only: "confirmed unless proven wrong." Nothing has to prove the
     /// face is real; a spoof tell still fails the scan. Never blocks a
-    /// legitimate user who happens to sit still, which is why it's the
-    /// default.
+    /// legitimate user who happens to sit still, but it is the weaker
+    /// option: a matte printed photo passes it. Heavy is the default.
     case light
     /// Deny cues, plus at least one confirm cue must fire before unlock. A
     /// real presentation-attack gate — but it can leave a genuinely live

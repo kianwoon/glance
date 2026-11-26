@@ -3,21 +3,22 @@
 //  glance
 //
 //  Two-tier password storage on top of KeychainManager:
-//    1. Session key (256-bit AES) — device-local ungated Keychain item. Read
-//       silently at app launch; legacy user-presence items migrate after an
-//       authenticated unlock.
+//    1. Session key (256-bit AES) — device-local Keychain item gated by
+//       `userPresence` (Touch ID or the device password). Read once per
+//       session with a prompt, then cached in memory until the session is
+//       locked (manually, by SessionAutoLocker, or by quitting the app).
+//       Ungated keys written by older builds are re-gated after the user
+//       authenticates once.
 //    2. Encrypted password blob (AES-GCM) — Keychain item, no biometric gate.
 //       Meaningless without the session key, so it's safe to read at any
 //       time — including from the lock screen, where a Touch ID prompt
 //       can't run because there's no app UI to host it.
 //
-//  Ungated session keys unlock silently; legacy keys retain the existing
-//  presence-gated prompt until migration succeeds.
-//
 
 import Foundation
 import CryptoKit
 import LocalAuthentication
+import os
 import OSLog
 
 enum SecureCredentialError: LocalizedError {
@@ -152,61 +153,91 @@ enum SecureCredentialManager {
         KeychainManager.exists(account: passwordBlobAccount)
     }
 
-    /// Attempts to install an existing session key in memory without any user
-    /// prompt. Returns false when no encrypted data exists (onboarding owns
-    /// the first mint) or when the key cannot be read silently. Blocking; call
-    /// from a background task.
-    nonisolated static func unlockSessionSilently() -> Bool {
-        guard hasSessionEncryptedData else { return false }
-        if cachedKey() != nil { return true }
-
-        do {
-            let data = try KeychainManager.read(account: sessionKeyAccount, allowUI: false)
-            setCachedKey(SymmetricKey(data: data))
-            return true
-        } catch {
-            Self.log.info("silent session unlock failed: \(error.localizedDescription, privacy: .public)")
-            return false
-        }
-    }
-
-    /// Installs an existing ungated session key silently. Legacy
-    /// user-presence items still use the existing prompt path, then migrate to
-    /// ungated storage. On a genuine first run, mints an ungated key and reads
-    /// it back silently. Blocking; call from a background task.
+    /// Installs the session key in memory, always after the user proves
+    /// presence (Touch ID or device password). A presence-gated key prompts
+    /// through the Keychain itself; an ungated key left by an older build is
+    /// readable silently, so the user is authenticated explicitly first and
+    /// the key is then re-gated. On a genuine first run, mints a gated key —
+    /// nothing is protected by it yet, so that path needs no prompt.
+    /// Blocking (it waits on the prompt); call from a background task.
     nonisolated static func unlockSession(reason: String) throws {
         if cachedKey() != nil { return }
 
         // The existence check prevents a silent ACL rejection from being
         // mistaken for a missing key and minting over data encrypted under it.
         if KeychainManager.exists(account: sessionKeyAccount) {
+            // Probe without UI. Success means the item has no access control
+            // (written by an older build) — kept outside the do/catch below on
+            // purpose, so a failed or cancelled authentication can never fall
+            // through to a read that succeeds without one.
+            let ungatedData: Data?
             do {
-                let data = try KeychainManager.read(account: sessionKeyAccount, allowUI: false)
-                setCachedKey(SymmetricKey(data: data))
-                return
+                ungatedData = try KeychainManager.read(account: sessionKeyAccount, allowUI: false)
             } catch {
                 guard isInteractionRequired(error) else { throw error }
+                ungatedData = nil
+            }
 
-                let context = LAContext()
-                context.localizedReason = reason
-                let data = try KeychainManager.read(account: sessionKeyAccount, context: context)
-                setCachedKey(SymmetricKey(data: data))
-                migrateLegacySessionKey(data)
+            if let ungatedData {
+                // On the legacy login keychain this is the only gate there is:
+                // it ignores the item's access control (see
+                // `KeychainManager.enforcesAccessControl`), so every unlock
+                // ends up here and the user proves presence explicitly.
+                try authenticateUser(reason: reason)
+                // A concurrent unlock may have finished while this one was
+                // prompting — don't re-gate or reinstall over it.
+                if cachedKey() != nil { return }
+                setCachedKey(SymmetricKey(data: ungatedData))
+                if KeychainManager.enforcesAccessControl {
+                    regateSessionKey(ungatedData)
+                }
                 return
             }
+
+            let context = LAContext()
+            context.localizedReason = reason
+            let data = try KeychainManager.read(account: sessionKeyAccount, context: context)
+            setCachedKey(SymmetricKey(data: data))
+            return
         }
 
         guard !hasSessionEncryptedData else {
             throw SecureCredentialError.sessionKeyUnavailable
         }
 
+        // Cached from memory rather than read back: reading a gated item
+        // would prompt a second time for a key that was just created.
         let key = SymmetricKey(size: .bits256)
-        try KeychainManager.saveUngated(
-            account: sessionKeyAccount,
-            data: key.withUnsafeBytes { Data($0) }
-        )
-        let data = try KeychainManager.read(account: sessionKeyAccount)
-        setCachedKey(SymmetricKey(data: data))
+        let keyData = key.withUnsafeBytes { Data($0) }
+        if KeychainManager.enforcesAccessControl {
+            try KeychainManager.save(
+                account: sessionKeyAccount,
+                data: keyData,
+                accessControl: KeychainManager.makeUserPresenceAccessControl()
+            )
+        } else {
+            // Access control would be stored but not enforced here, so don't
+            // pretend; the explicit presence check above gates every unlock.
+            try KeychainManager.saveUngated(account: sessionKeyAccount, data: keyData)
+        }
+        setCachedKey(key)
+    }
+
+    /// Blocks until the user passes a Touch ID / device-password check.
+    /// Throws `KeychainError.authenticationFailed` on cancel or failure.
+    nonisolated private static func authenticateUser(reason: String) throws {
+        let context = LAContext()
+        let semaphore = DispatchSemaphore(value: 0)
+        let outcome = OSAllocatedUnfairLock<Bool>(initialState: false)
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in
+            if let error {
+                Self.log.error("presence check failed: \(error.localizedDescription, privacy: .public)")
+            }
+            outcome.withLock { $0 = success }
+            semaphore.signal()
+        }
+        semaphore.wait()
+        guard outcome.withLock({ $0 }) else { throw KeychainError.authenticationFailed }
     }
 
     nonisolated private static func isInteractionRequired(_ error: Error) -> Bool {
@@ -219,22 +250,25 @@ enum SecureCredentialManager {
         }
     }
 
-    nonisolated private static func migrateLegacySessionKey(_ data: Data) {
+    /// Replaces an ungated session key (older builds) with a presence-gated
+    /// copy of the same bytes. If the gated save fails, the ungated item is
+    /// put back — losing the key would make everything encrypted under it
+    /// unreadable — and the next unlock tries again.
+    nonisolated private static func regateSessionKey(_ data: Data) {
         do {
-            try KeychainManager.delete(account: sessionKeyAccount)
-            try KeychainManager.saveUngated(account: sessionKeyAccount, data: data)
+            try KeychainManager.save(
+                account: sessionKeyAccount,
+                data: data,
+                accessControl: KeychainManager.makeUserPresenceAccessControl()
+            )
+            Self.log.info("session key re-gated with userPresence")
         } catch {
-            Self.log.error("failed to migrate session key to ungated storage: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("failed to re-gate session key: \(error.localizedDescription, privacy: .public)")
             do {
-                let access = try KeychainManager.makeUserPresenceAccessControl()
-                try KeychainManager.save(
-                    account: sessionKeyAccount,
-                    data: data,
-                    accessControl: access
-                )
-                Self.log.error("restored presence-gated session key after migration failure")
+                try KeychainManager.saveUngated(account: sessionKeyAccount, data: data)
+                Self.log.error("restored ungated session key; will retry re-gating on next unlock")
             } catch {
-                Self.log.error("failed to restore presence-gated session key: \(error.localizedDescription, privacy: .public)")
+                Self.log.error("failed to restore session key: \(error.localizedDescription, privacy: .public)")
             }
         }
     }

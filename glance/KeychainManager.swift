@@ -44,6 +44,16 @@ enum KeychainManager {
     /// Flip to false (and restore keychain-access-groups) for Developer ID builds.
     nonisolated static let usesLegacyStoreOnly = true
 
+    /// Whether a `SecAccessControl` (e.g. `.userPresence`) on an item is
+    /// actually enforced on read. The legacy login keychain stores it but
+    /// does not enforce it: probed 2026-11-27 on an ad-hoc build, a
+    /// `.userPresence` item added with status 0 and a read with
+    /// `kSecUseAuthenticationUIFail` still returned it (status 0). Only the
+    /// data-protection keychain (signed builds with keychain-access-groups)
+    /// enforces it, so callers must gate with an explicit LAContext check
+    /// when this is false.
+    nonisolated static var enforcesAccessControl: Bool { !usesLegacyStoreOnly }
+
     /// Attributes-only existence check — never prompts, even for access-controlled items.
     /// Returns `true` only on a real match (`errSecSuccess`); an unavailable
     /// keychain (`errSecInteractionNotAllowed`, etc.) reports `false` rather
@@ -124,9 +134,10 @@ enum KeychainManager {
         }
     }
 
-    /// Saves a device-local item without access control for silent reads.
-    /// This is the session-key storage path; it intentionally uses
-    /// `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
+    /// Saves a device-local item without access control (no biometric gate).
+    /// The session key is `userPresence`-gated; this is only the recovery
+    /// fallback used by `SecureCredentialManager.regateSessionKey` when
+    /// re-gating fails. It uses `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
     nonisolated static func saveUngated(account: String, data: Data) throws {
         try save(
             account: account,

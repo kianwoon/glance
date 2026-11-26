@@ -21,10 +21,10 @@
 //  actively scanning — until the screen unlocks or the feature is disabled.
 //
 //  Known limitation, surfaced in the UI, not just here: a MacBook webcam has
-//  no depth sensor. `LivenessAnalyzer` (see glance/Liveness/) defeats a
-//  static printed photo and, with reasonable confidence, a hand-held photo
-//  on a phone screen — its signals are all built around detecting
-//  non-rigid motion a flat presentation cannot produce. It does NOT defeat
+//  no depth sensor. `LivenessAnalyzer` (see glance/Liveness/): in Heavy
+//  mode (the default) a static photo can't produce the required blink/3D-pose
+//  cue; Light mode only rejects glare/device-screen tells and does not stop
+//  a matte print. It does NOT defeat
 //  a *video* replayed on a phone: a real video contains genuine non-rigid
 //  facial motion, so nothing here distinguishes it from a live face. That
 //  gap needs a dedicated presentation-attack-detection model, not more
@@ -79,6 +79,8 @@ final class FaceUnlockCoordinator {
     /// Consecutive frames that must match an enrolled identity before the
     /// match counts as ready — a single frame must never unlock.
     private let requiredMatchStreak = 3
+    /// Consecutive non-matching frames before liveness evidence is discarded.
+    private let livenessResetWrongFaceStreak = 2
     /// How long the periodic-rescan budget lasts, counted from the first
     /// failed attempt of a lock session.
     private let failedRescanBudget: TimeInterval = 120
@@ -737,10 +739,15 @@ final class FaceUnlockCoordinator {
                 // failure animation for the right person.
                 readyMatch = nil
                 consecutiveMatchFrames = 0
-                // Liveness proven by one face must not be spendable by another.
-                liveness.reset()
-                livenessConfirmed = !livenessEnabled
                 consecutiveWrongFaceFrames += 1
+                // Liveness proven by one face must not be spendable by
+                // another — but a single bad-angle frame from the right
+                // person shouldn't wipe a blink they already earned, so only
+                // a short run of non-matching frames resets it.
+                if consecutiveWrongFaceFrames >= livenessResetWrongFaceStreak {
+                    liveness.reset()
+                    livenessConfirmed = !livenessEnabled
+                }
                 if consecutiveWrongFaceFrames >= wrongFaceStreakThreshold {
                     return .consistentlyWrongFace
                 }

@@ -1,3 +1,5 @@
+> **SUPERSEDED 2026-11-27:** do NOT migrate the session key to ungated storage or unlock it silently. The key now requires a Touch ID / device-password check on every session unlock (explicit LAContext check, since the legacy login keychain does not enforce `.userPresence` — see `KeychainManager.enforcesAccessControl`). The `kSecUseAuthenticationUIFail` probe pattern below is still valid.
+
 # Silent keychain reads on ACL-gated items need kSecUseAuthenticationUIFail
 
 Date: 2026-09-25 · Area: KeychainManager.swift / SecureCredentialManager.swift · Cost: 1 review round

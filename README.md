@@ -40,7 +40,7 @@ Open the `.dmg` file and drag Glance to `/Applications`, then open it.
 |---|---|
 | **Camera** | To see your face. Frames are processed in memory and never written to disk. |
 | **Accessibility** | To type your password into the lock screen. |
-| **Touch ID** | Gates the key that encrypts your face data and password. |
+| **Touch ID** | Required before Glance loads the key that encrypts your face data and password. |
 
 ## How it works
 
@@ -58,7 +58,7 @@ Open the `.dmg` file and drag Glance to `/Applications`, then open it.
 |---|---|
 | **Face unlock** | Triggers on wake, on lock, or on pressing space at the lock screen. Pick any combination. |
 | **Multiple identities** | Enroll several people, or several versions of yourself — with glasses, a beard, different lighting. Toggle any of them off without deleting. |
-| **Liveness checks** | Watches for the motion and reflections that separate a real face from a photo. *Light* or *Heavy* strictness, or off. |
+| **Liveness checks** | Watches for the motion and reflections that separate a real face from a photo. *Light* or *Heavy* strictness (Heavy is the default; Light does not stop a printed photo), or off. |
 | **Notch UI** | A closed pill that expands into a scan animation with success and failure states. Hover to retry — or turn animations off entirely and Glance stays invisible. |
 | **Camera & display** | Choose which camera to use, including different cameras for the built-in display vs. an external monitor. |
 | **Auto-locking sessions** | The Touch ID session re-locks itself after an idle period you choose, so an unattended Mac doesn't stay authorized forever. |
@@ -95,9 +95,9 @@ Embeddings are stored locally and encrypted with **AES-GCM**.
 
 ### Credentials
 
-Your Mac password is stored as encrypted data and is never written to disk in plaintext. The encryption key is a **256-bit AES key stored in the macOS Keychain**, protected by `userPresence` — requiring Touch ID or your device password.
+Your Mac password is stored as encrypted data and is never written to disk in plaintext. The encryption key is a **256-bit AES key stored in the macOS Keychain**. Glance only loads it into memory after you pass Touch ID or enter your device password. On builds that use the login keychain (the default), that check is made by Glance itself rather than enforced by the Keychain, so another process running as you could read the key directly; signed builds on the data-protection keychain also gate the item itself with `userPresence`.
 
-The key is only held in memory while an authorized Glance session is active.
+The key is only held in memory while an authorized Glance session is active. After each app launch (or when the session auto-locks), Glance asks for Touch ID once before face unlock works.
 
 ### Unlock pipeline
 
@@ -126,7 +126,7 @@ face. Either one fails the scan outright and overrides anything else.
 across head turns, blinks. Any one is enough, and their absence is never a failure, since a
 live person can sit still and not blink.
 
-Light detection only include deny cues. Heavy detection includes both deny and confirm cues.
+Light detection only include deny cues. Heavy detection includes both deny and confirm cues. Heavy is the default; Light does not stop a printed photo.
 
 ### Face Lab
 
