@@ -78,6 +78,14 @@ enum SecureCredentialManager {
     /// `sessionLock` alongside the key it describes, so the two can never be
     /// observed out of step with each other.
     nonisolated(unsafe) private static var _lastActivityAt: Date?
+    /// The encrypted password blob, read from the Keychain while the user is
+    /// present (session unlock) and kept for the lock-screen path. Guarded by
+    /// `sessionLock` and cleared with the key. Needed because a self-signed
+    /// build's Keychain access is tied to its cdhash: the first read after
+    /// every rebuild raises an "allow access" dialog, which cannot be shown
+    /// on the lock screen and blocks the read until the Mac is unlocked by
+    /// hand. Only ciphertext is cached — it is useless without the key.
+    nonisolated(unsafe) private static var _cachedPasswordBlob: Data?
 
     nonisolated static var isSessionUnlocked: Bool {
         sessionLock.lock(); defer { sessionLock.unlock() }
@@ -100,6 +108,7 @@ enum SecureCredentialManager {
         let changed = (key != nil) != (_cachedKey != nil)
         _cachedKey = key
         _lastActivityAt = key == nil ? nil : Date()
+        if key == nil { _cachedPasswordBlob = nil }
         sessionLock.unlock()
         // Posted after releasing the lock — observers may call straight
         // back into `isSessionUnlocked` (which re-acquires it), and this
@@ -161,6 +170,22 @@ enum SecureCredentialManager {
     /// nothing is protected by it yet, so that path needs no prompt.
     /// Blocking (it waits on the prompt); call from a background task.
     nonisolated static func unlockSession(reason: String) throws {
+        try installSessionKey(reason: reason)
+        primePasswordBlobCache()
+    }
+
+    /// Reads the encrypted password blob now, while the user is at the Mac,
+    /// so any Keychain access dialog appears where it can be answered. A
+    /// missing item (no password stored yet) or a failure is fine — the
+    /// lock-screen path falls back to a direct read.
+    nonisolated private static func primePasswordBlobCache() {
+        guard let blob = try? KeychainManager.read(account: passwordBlobAccount) else { return }
+        sessionLock.lock()
+        if _cachedKey != nil { _cachedPasswordBlob = blob }
+        sessionLock.unlock()
+    }
+
+    nonisolated private static func installSessionKey(reason: String) throws {
         if cachedKey() != nil { return }
 
         // The existence check prevents a silent ACL rejection from being
@@ -301,6 +326,9 @@ enum SecureCredentialManager {
             data: combined,
             accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         )
+        sessionLock.lock()
+        if _cachedKey != nil { _cachedPasswordBlob = combined }
+        sessionLock.unlock()
     }
 
     /// Decrypts and returns the stored password. Requires an unlocked
@@ -311,7 +339,10 @@ enum SecureCredentialManager {
     /// after use. Blocking; call from a background task.
     nonisolated static func readPassword() throws -> Data {
         guard cachedKey() != nil else { throw SecureCredentialError.sessionLocked }
-        let ciphertext = try KeychainManager.read(account: passwordBlobAccount)
+        sessionLock.lock()
+        let cachedBlob = _cachedPasswordBlob
+        sessionLock.unlock()
+        let ciphertext = try cachedBlob ?? KeychainManager.read(account: passwordBlobAccount)
         let plaintext = try decrypt(ciphertext)
         // Only on success: a failed read shouldn't extend the idle window.
         recordActivity()
