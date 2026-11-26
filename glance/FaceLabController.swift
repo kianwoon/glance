@@ -109,6 +109,9 @@ final class FaceLabController {
     private(set) var sessionError: String?
 
     private var isProcessingFrame = false
+    /// Bumped by `stop()` so a recognition still in flight when the camera
+    /// stops can't write results (or feed liveness) afterwards.
+    private var frameGeneration = 0
 
     init() {
         observeFrames()
@@ -135,6 +138,7 @@ final class FaceLabController {
     }
 
     func stop() {
+        frameGeneration += 1
         camera.stop()
         detectedFaces = []
         currentResult = nil
@@ -185,21 +189,25 @@ final class FaceLabController {
         defer { isProcessingFrame = false }
 
         let pipeline = self.pipeline
+        let generation = frameGeneration
         do {
             let (result, livenessFrame) = try await Task.detached(priority: .userInitiated) {
                 let result = try pipeline.recognize(in: cameraFrame.image)
                 let faceCrop = CameraManager.renderCrop(from: cameraFrame, imageRect: result.face.boundingBox)
                 return (result, LivenessFeatureExtractor.extract(from: result, frame: cameraFrame.image, faceCrop: faceCrop))
             }.value
+            guard generation == frameGeneration else { return }
             detectedFaces = [result.face]
             currentResult = result
             lastLivenessFrame = livenessFrame
             currentLiveness = livenessAnalyzer.observe(livenessFrame)
             currentGeometry = livenessAnalyzer.lastGeometry
         } catch FaceRecognitionPipelineError.noFaceDetected {
+            guard generation == frameGeneration else { return }
             detectedFaces = []
             currentResult = nil
         } catch {
+            guard generation == frameGeneration else { return }
             detectedFaces = []
             currentResult = nil
             log("Detection error: \(error.localizedDescription)")

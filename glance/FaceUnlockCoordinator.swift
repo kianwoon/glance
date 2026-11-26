@@ -76,14 +76,40 @@ final class FaceUnlockCoordinator {
     /// failure animation — a single bad-angle frame from the right person
     /// shouldn't trigger it, so this requires it to persist.
     private let wrongFaceStreakThreshold = 6
+    /// Consecutive frames that must match an enrolled identity before the
+    /// match counts as ready — a single frame must never unlock.
+    private let requiredMatchStreak = 3
+    /// How long the periodic-rescan budget lasts, counted from the first
+    /// failed attempt of a lock session.
+    private let failedRescanBudget: TimeInterval = 120
+    /// Gap between periodic rescans after the first retry.
+    private let periodicRescanDelay: Duration = .seconds(5)
+    /// How long after a successful injection the screen may stay locked
+    /// before the stored password is considered rejected.
+    private let passwordRejectionCheckDelay: Duration = .seconds(3)
+    /// Keyboard presses within this long of the scan cycle starting are
+    /// treated as the press that triggered it, not as the user typing.
+    private let typingGraceInterval: TimeInterval = 0.3
 
     private(set) var statusMessage = "Idle"
     private(set) var lastOutcome: String?
 
     private var hasArmedForCurrentLock = false
-    /// Deadline for periodic rescans after a failed attempt — refreshed on
-    /// every failure, cleared when the lock session resets.
+    /// Deadline for periodic rescans after a failed attempt — set on the
+    /// first failure of a lock session (later failures keep it), cleared
+    /// when the lock session resets.
     private var failedRescanDeadline: Date?
+    /// Set when the stored password was typed but the screen stayed locked.
+    /// Blocks further automatic injection for the rest of the lock session.
+    private var injectionBlockedForLockSession = false
+    /// Time of the most recent keyboard (not mouse) press seen on the lock screen.
+    private var lastKeyboardPressAt: Date?
+    /// When the current scan cycle was started.
+    private var scanCycleStartedAt = Date.distantPast
+    /// True from `startScanCycle()` until the cycle finishes or is superseded.
+    private var isScanCycleRunning = false
+    /// Set when a scan window skipped injection because the user was typing.
+    private var scanPausedForTyping = false
     private var lastSpaceMonitorDecision: Bool?
     private var scanTask: Task<Void, Never>?
     /// Bumped by every `startScanCycle()`. A cycle checks this after each
@@ -122,7 +148,7 @@ final class FaceUnlockCoordinator {
         self.pocController = pocController
         self.isEnabled = GlanceSettings.shared.isFaceUnlockEnabled
         self.matchThreshold = GlanceSettings.shared.matchThreshold
-        spaceKeyMonitor.onSpaceKeyDown = { [weak self] in self?.handleSpaceKeyPress() }
+        spaceKeyMonitor.onPress = { [weak self] kind in self?.handleSpaceKeyPress(kind: kind) }
         observeLockAndWakeEvents()
     }
 
@@ -157,6 +183,7 @@ final class FaceUnlockCoordinator {
             Self.log.info("evaluateTrigger abort: notLocked")
             hasArmedForCurrentLock = false
             failedRescanDeadline = nil
+            injectionBlockedForLockSession = false
             disarmOverlay()
             return
         }
@@ -283,6 +310,7 @@ final class FaceUnlockCoordinator {
         // `beginScanning()` — re-showing the scan overlay moments after it
         // was torn down. Bumping here makes any in-flight cycle inert.
         scanGeneration &+= 1
+        isScanCycleRunning = false
         autoRetryTask?.cancel()
         autoRetryTask = nil
         camera.stop()
@@ -321,7 +349,11 @@ final class FaceUnlockCoordinator {
     /// starts a scan. Independent of `LockMonitor` events — a keypress isn't
     /// a lock/wake signal — so it doesn't touch
     /// `hasArmedForCurrentLock`/`requiredTrigger`.
-    private func handleSpaceKeyPress() {
+    private func handleSpaceKeyPress(kind: SpaceKeyMonitor.PressKind) {
+        // Recorded before any gate so typing is noticed even when this press
+        // doesn't itself start a scan; `observeScanWindow` uses it to avoid
+        // injecting over a manually typed password.
+        if kind == .keyboard { lastKeyboardPressAt = Date() }
         let enabled = isEnabled
         let screenLocked = LockMonitor.isScreenActuallyLocked()
         let screenPresent = NotchGeometry.preferredScreen() != nil
@@ -339,6 +371,10 @@ final class FaceUnlockCoordinator {
         // Already looking — swallow auto-repeat and double-presses, and don't
         // fight an auto-scan already in flight.
         if scanning { Self.log.info("guard aborted: scanning=true"); return }
+        // `phase == .scanning` is false headless and before the camera has
+        // started, so also check the cycle itself — otherwise every keypress
+        // would cancel and restart it.
+        if isScanCycleRunning { Self.log.info("guard aborted: scanCycleRunning=true"); return }
 
         guard showsUI else {
             // Headless: no overlay, just scan.
@@ -384,6 +420,9 @@ final class FaceUnlockCoordinator {
         scanTask?.cancel()
         scanGeneration &+= 1
         let generation = scanGeneration
+        isScanCycleRunning = true
+        scanCycleStartedAt = Date()
+        scanPausedForTyping = false
         scanTask = Task { [weak self] in
             await self?.runScanCycle(generation: generation)
         }
@@ -408,7 +447,15 @@ final class FaceUnlockCoordinator {
     /// that is no longer running and finds no frames — so the scan
     /// animation plays out its full duration and nothing ever unlocks.
     private func runScanCycle(generation: Int) async {
+        // Only the current generation clears the flag — a superseded cycle
+        // must not mark the newer one as finished.
+        defer { if generation == scanGeneration { isScanCycleRunning = false } }
         guard LockMonitor.isScreenActuallyLocked() else { return }
+        guard !injectionBlockedForLockSession else {
+            Self.log.info("scan skipped: injectionBlockedForLockSession")
+            statusMessage = "Stored password was rejected — update it in Password settings."
+            return
+        }
 
         await camera.start()
         guard generation == scanGeneration else { return }
@@ -445,6 +492,14 @@ final class FaceUnlockCoordinator {
             if showsUI {
                 NotchOverlayController.shared.finish(success: true)
             }
+        case .injectionFailed:
+            Self.log.error("scanOutcome: injectionFailed")
+            // No auto-retry: the face matched, the typing itself failed, and
+            // rescanning would just fail the same way.
+            statusMessage = "Couldn't enter the password: \(pocController.statusMessage)"
+            if showsUI {
+                NotchOverlayController.shared.finish(success: false)
+            }
         case .consistentlyWrongFace:
             Self.log.info("scanOutcome: consistentlyWrongFace")
             statusMessage = "Face not recognized."
@@ -467,6 +522,12 @@ final class FaceUnlockCoordinator {
             }
         case .noResolution:
             Self.log.info("scanOutcome: noResolution")
+            if scanPausedForTyping {
+                // The user is typing a password by hand — keep the paused
+                // message and don't schedule a rescan over their typing.
+                scanPausedForTyping = false
+                return
+            }
             statusMessage = "No face detected."
             if showsUI {
                 // No explicit collapse call: NotchOverlayController's own
@@ -485,9 +546,11 @@ final class FaceUnlockCoordinator {
     private func scheduleAutoRetryIfEnabled(after delay: Duration) {
         guard GlanceSettings.shared.autoRetryOnce else { return }
         let firstRetry = failedRescanDeadline == nil
-        let deadline = Date().addingTimeInterval(120)
+        // Only the first failure of a lock session sets the deadline; later
+        // failures keep it so the budget can actually run out.
+        let deadline = failedRescanDeadline ?? Date().addingTimeInterval(failedRescanBudget)
         failedRescanDeadline = deadline
-        let retryDelay: Duration = firstRetry ? delay : .seconds(5)
+        let retryDelay: Duration = firstRetry ? delay : periodicRescanDelay
         let retrySeconds = Double(retryDelay.components.seconds)
             + Double(retryDelay.components.attoseconds) / 1e18
         let budget = max(0, deadline.timeIntervalSinceNow)
@@ -519,8 +582,27 @@ final class FaceUnlockCoordinator {
         }
     }
 
+    /// After a successful injection, waits `passwordRejectionCheckDelay` and,
+    /// if the screen is still locked, treats the stored password as rejected
+    /// and blocks further automatic injection for this lock session. Runs in
+    /// its own Task so the outcome UI isn't held up by the wait.
+    private func scheduleRejectedPasswordCheck() {
+        let delay = passwordRejectionCheckDelay
+        Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled else { return }
+            guard LockMonitor.isScreenActuallyLocked() else { return }
+            Self.log.error("inject: screen still locked after password entry — stored password rejected")
+            self.injectionBlockedForLockSession = true
+            self.statusMessage = "Stored password was rejected — update it in Password settings."
+        }
+    }
+
     private enum ScanOutcome {
         case matched
+        /// A face matched but the password couldn't be typed (or was
+        /// aborted). Shown as a failure, but never auto-retried.
+        case injectionFailed
         case consistentlyWrongFace
         /// A deny cue fired — glare or a device rectangle — so this
         /// presentation is being actively rejected as a spoof, regardless
@@ -555,6 +637,10 @@ final class FaceUnlockCoordinator {
         let liveness = LivenessAnalyzer()
         liveness.modeProvider = { GlanceSettings.shared.livenessMode }
         var consecutiveWrongFaceFrames = 0
+        /// Consecutive frames that matched; `readyMatch` only counts once
+        /// this reaches `requiredMatchStreak`. A no-face frame leaves it
+        /// alone, a detected non-matching face resets it.
+        var consecutiveMatchFrames = 0
 
         /// The two halves of the gate, latched independently. `readyMatch`
         /// is cleared the moment a detected face *fails* to match, so a
@@ -641,6 +727,7 @@ final class FaceUnlockCoordinator {
 
             if let matched {
                 consecutiveWrongFaceFrames = 0
+                consecutiveMatchFrames += 1
                 readyMatch = matched
             } else {
                 // A face WAS detected and aligned (result != nil) but didn't
@@ -649,21 +736,37 @@ final class FaceUnlockCoordinator {
                 // so a single bad-angle read doesn't falsely show the
                 // failure animation for the right person.
                 readyMatch = nil
+                consecutiveMatchFrames = 0
+                // Liveness proven by one face must not be spendable by another.
+                liveness.reset()
+                livenessConfirmed = !livenessEnabled
                 consecutiveWrongFaceFrames += 1
                 if consecutiveWrongFaceFrames >= wrongFaceStreakThreshold {
                     return .consistentlyWrongFace
                 }
             }
 
-            if let readyMatch, livenessConfirmed {
+            if let readyMatch, consecutiveMatchFrames >= requiredMatchStreak, livenessConfirmed {
+                // The user typing the password by hand must win over face
+                // unlock: ignore the press that triggered this cycle (inside
+                // the grace window) but yield to anything after it.
+                if let lastKey = lastKeyboardPressAt,
+                   lastKey > scanCycleStartedAt.addingTimeInterval(typingGraceInterval) {
+                    Self.log.info("inject: skipped, keyboard activity during scan")
+                    statusMessage = "Typing detected — face unlock paused."
+                    scanPausedForTyping = true
+                    return .noResolution
+                }
                 statusMessage = "Recognized — unlocking…"
                 let livenessNote = livenessEnabled
                     ? (confirmingCue.map { "live via \($0.title)" } ?? "liveness clear")
                     : "liveness off"
-                 lastOutcome = "Matched \(readyMatch.identity.name) at \(String(format: "%.3f", readyMatch.centroidSimilarity)), \(livenessNote)."
-                 Self.log.info("inject: attempting password entry")
-                 await pocController.injectStoredPassword(requireAuthoritativeLock: true)
+                lastOutcome = "Matched \(readyMatch.identity.name) at \(String(format: "%.3f", readyMatch.centroidSimilarity)), \(livenessNote)."
+                Self.log.info("inject: attempting password entry")
+                let injected = await pocController.injectStoredPassword(requireAuthoritativeLock: true)
+                guard injected else { return .injectionFailed }
 
+                scheduleRejectedPasswordCheck()
                 return .matched
             }
 

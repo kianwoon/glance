@@ -57,7 +57,13 @@ final class SpaceKeyMonitor {
 
     /// Runs on the main actor when any key or mouse button is pressed down
     /// (not on release, and not per auto-repeat frame beyond the first down).
-    var onSpaceKeyDown: (() -> Void)?
+    var onPress: ((PressKind) -> Void)?
+
+    /// Which kind of input fired the callback.
+    enum PressKind: String {
+        case keyboard
+        case mouseButton
+    }
 
     private var manager: IOHIDManager?
 
@@ -184,10 +190,13 @@ final class SpaceKeyMonitor {
                   IOHIDValueGetIntegerValue(value) == 1 // press/down only
             else { return }
             let monitor = Unmanaged<SpaceKeyMonitor>.fromOpaque(context).takeUnretainedValue()
-            SpaceKeyMonitor.log.info("keyDown: page=\(page, privacy: .public) usage=\(usage, privacy: .public)")
+            let kind: PressKind = isKeyboardKey ? .keyboard : .mouseButton
+            // Deliberately no usage/key code: on the lock screen these would
+            // be the key codes of a manually typed password.
+            SpaceKeyMonitor.log.info("press: \(kind.rawValue, privacy: .public)")
             // Scheduled on the main run loop, so this already fires on the
             // main thread; hop onto the main actor to satisfy isolation.
-            Task { @MainActor in monitor.onSpaceKeyDown?() }
+            Task { @MainActor in monitor.onPress?(kind) }
         }, context)
 
         IOHIDManagerScheduleWithRunLoop(mgr, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)

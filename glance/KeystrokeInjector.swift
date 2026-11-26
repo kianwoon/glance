@@ -14,6 +14,7 @@ import os
 enum KeystrokeError: LocalizedError {
     case accessibilityNotGranted
     case eventCreationFailed
+    case aborted
 
     var errorDescription: String? {
         switch self {
@@ -21,6 +22,8 @@ enum KeystrokeError: LocalizedError {
             return "Accessibility permission required. Open System Settings → Privacy & Security → Accessibility and enable glance."
         case .eventCreationFailed:
             return "Couldn't create CGEvent for keystroke."
+        case .aborted:
+            return "Typing aborted — the screen was no longer locked."
         }
     }
 }
@@ -51,9 +54,14 @@ enum KeystrokeInjector {
     /// this function's scope — dropped as soon as we return.
     ///
     /// Blocking; invoke from a background thread/task.
-    nonisolated static func typeAndReturn(_ passwordBytes: Data) throws {
-        let byteCount = passwordBytes.count
-        Self.log.info("typeAndReturn entry: \(byteCount, privacy: .public) bytes")
+    ///
+    /// `shouldContinue` is checked before the field is cleared, before every
+    /// character and before Return; if it returns false the typing stops and
+    /// `KeystrokeError.aborted` is thrown. Existing field contents are
+    /// cleared first (Cmd+A, Delete) so nothing the user already typed is
+    /// prepended to the password.
+    nonisolated static func typeAndReturn(_ passwordBytes: Data, shouldContinue: () -> Bool) throws {
+        Self.log.info("typeAndReturn entry")
 
         let axTrusted = isAccessibilityTrusted()
         guard axTrusted else {
@@ -63,16 +71,50 @@ enum KeystrokeInjector {
         Self.log.info("typeAndReturn: AX trust OK")
 
         guard let text = String(data: passwordBytes, encoding: .utf8) else {
-            Self.log.error("typeAndReturn ABORT: bytes not valid UTF-8 (\(byteCount, privacy: .public) bytes)")
+            Self.log.error("typeAndReturn ABORT: bytes not valid UTF-8")
             throw KeystrokeError.eventCreationFailed
         }
         let source = CGEventSource(stateID: .hidSystemState)
-        Self.log.info("typeAndReturn: posting \(text.count, privacy: .public) chars")
+        guard shouldContinue() else {
+            Self.log.error("typeAndReturn ABORT: shouldContinue=false before clearing field")
+            throw KeystrokeError.aborted
+        }
+        try clearField(source: source)
+        Self.log.info("typeAndReturn: posting characters")
         for char in text {
+            guard shouldContinue() else {
+                Self.log.error("typeAndReturn ABORT: shouldContinue=false mid-typing")
+                throw KeystrokeError.aborted
+            }
             try postUnicode(String(char), source: source)
         }
+        guard shouldContinue() else {
+            Self.log.error("typeAndReturn ABORT: shouldContinue=false before Return")
+            throw KeystrokeError.aborted
+        }
         try postReturn(source: source)
-        Self.log.info("typeAndReturn complete: posted \(text.count, privacy: .public) chars + Return")
+        Self.log.info("typeAndReturn complete: characters + Return posted")
+    }
+
+    /// Select-all then Delete, so the field is empty before typing.
+    private nonisolated static func clearField(source: CGEventSource?) throws {
+        let selectAllKey: CGKeyCode = 0x00
+        let deleteKey: CGKeyCode = 0x33
+        try postKey(selectAllKey, flags: .maskCommand, source: source)
+        try postKey(deleteKey, flags: [], source: source)
+    }
+
+    private nonisolated static func postKey(_ key: CGKeyCode, flags: CGEventFlags, source: CGEventSource?) throws {
+        guard let keyDown = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else {
+            throw KeystrokeError.eventCreationFailed
+        }
+        keyDown.flags = flags
+        keyUp.flags = flags
+        keyDown.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.012)
+        keyUp.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.012)
     }
 
     /// Per-character Unicode injection — bypasses keyboard layout issues.

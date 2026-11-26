@@ -657,6 +657,9 @@ struct UnlockAnimationPicker: View {
     @Binding var selection: UnlockAnimationStyle
     var isEnabled: Bool = true
 
+    /// Pending delayed `finish` for the in-flight preview, if any.
+    @State private var previewTask: Task<Void, Never>?
+
     /// How long the live preview holds on the success animation before
     /// collapsing — matches Face Lab's own "Preview ✓" button
     /// (`FaceLabView.swift`), the only other place that drives
@@ -691,8 +694,12 @@ struct UnlockAnimationPicker: View {
     private func selectAndPreview(_ style: UnlockAnimationStyle) {
         selection = style
         NotchOverlayController.shared.present(styleOverride: style)
-        Task {
+        // Cancel the previous preview's pending finish so rapid re-taps
+        // don't collapse the new preview early.
+        previewTask?.cancel()
+        previewTask = Task {
             try? await Task.sleep(for: Self.previewHoldDuration)
+            guard !Task.isCancelled else { return }
             NotchOverlayController.shared.finish(success: true)
         }
     }
@@ -833,8 +840,9 @@ struct UnlockTriggerPicker: View {
             selection.insert(trigger)
             return
         }
-        // Deselecting the last one is a no-op rather than an error state.
-        guard selection.count > 1 else { return }
+        // Deselecting the last *visible* one is a no-op rather than an error
+        // state — a hidden trigger (e.g. `.onSpace`) must not count.
+        guard selection.filter({ UnlockTrigger.displayedCases.contains($0) }).count > 1 else { return }
         selection.remove(trigger)
     }
 }

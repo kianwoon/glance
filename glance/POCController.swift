@@ -101,15 +101,17 @@ final class POCController {
     /// Reads + decrypts + injects the stored password, zeroing the plaintext
     /// buffer before returning. When `requireAuthoritativeLock` is true (the
     /// auto-trigger path), refuses to inject unless the CGSession dictionary
-    /// confirms the screen is actually locked.
-    func injectStoredPassword(requireAuthoritativeLock: Bool = false) async {
+    /// confirms the screen is actually locked. Returns true only if every
+    /// keystroke (including Return) was actually posted.
+    @discardableResult
+    func injectStoredPassword(requireAuthoritativeLock: Bool = false) async -> Bool {
         Self.log.info("injectStoredPassword entry requireAuthoritativeLock=\(requireAuthoritativeLock, privacy: .public)")
 
         let axTrusted = KeystrokeInjector.isAccessibilityTrusted()
         guard axTrusted else {
             Self.log.error("guard FAILED: accessibility not trusted (AXIsProcessTrusted=false)")
             statusMessage = "Accessibility not granted — open System Settings and enable glance."
-            return
+            return false
         }
         Self.log.info("guard OK: accessibility trusted")
 
@@ -117,7 +119,7 @@ final class POCController {
         guard sessionUnlocked else {
             Self.log.error("guard FAILED: session locked (isSessionUnlocked=false)")
             statusMessage = "Session locked — authenticate with Touch ID first."
-            return
+            return false
         }
         Self.log.info("guard OK: isSessionUnlocked=true")
 
@@ -126,26 +128,28 @@ final class POCController {
             guard actuallyLocked else {
                 Self.log.error("guard FAILED: requireAuthoritativeLock=true but isScreenActuallyLocked=false")
                 statusMessage = "Skipped: CGSession reports screen is not actually locked."
-                return
+                return false
             }
             Self.log.info("guard OK: isScreenActuallyLocked=true")
         }
 
         statusMessage = "Injecting…"
         do {
-            let typedCount: Int = try await Task.detached(priority: .userInitiated) {
+            try await Task.detached(priority: .userInitiated) {
                 var bytes = try SecureCredentialManager.readPassword()
                 defer { bytes.resetBytes(in: 0..<bytes.count) }
-                let count = bytes.count
-                Self.log.info("readPassword OK: \(count, privacy: .public) bytes; calling typeAndReturn")
-                try KeystrokeInjector.typeAndReturn(bytes)
-                return count
+                Self.log.info("readPassword OK; calling typeAndReturn")
+                try KeystrokeInjector.typeAndReturn(bytes) {
+                    requireAuthoritativeLock ? LockMonitor.isScreenActuallyLocked() : true
+                }
             }.value
-            Self.log.info("success: typed \(typedCount, privacy: .public) bytes + Return")
+            Self.log.info("success: typed password + Return")
             statusMessage = "Injected stored password + Return at \(Date().formatted(date: .omitted, time: .standard))"
+            return true
         } catch {
             Self.log.error("injection FAILED: \(error.localizedDescription, privacy: .public)")
             statusMessage = "Injection failed: \(error.localizedDescription)"
+            return false
         }
     }
 }

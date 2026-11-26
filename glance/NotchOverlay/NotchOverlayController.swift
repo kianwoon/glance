@@ -192,6 +192,9 @@ final class NotchOverlayController {
     func disarm() {
         isArmed = false
         onActivate = nil
+        // Lock/wake events fire this constantly; they must never tear down a
+        // setup flow that's mid-way through (its camera keeps running).
+        guard phase != .onboarding else { return }
         // Undocked *before* the guard below: when a success collapse is
         // already in flight this is the only thing that runs, and it's what
         // turns that collapse into a full slide-off-screen exit rather than a
@@ -284,6 +287,8 @@ final class NotchOverlayController {
     ///   `nil` (every other caller) keeps the normal behavior of reading
     ///   `GlanceSettings.shared.effectiveUnlockAnimationStyle`.
     func present(styleOverride: UnlockAnimationStyle? = nil, onRetry: (() -> Void)? = nil) {
+        // Onboarding owns the panel until it dismisses itself.
+        guard phase != .onboarding else { return }
         isArmed = false
         onActivate = onRetry
         resolveTask?.cancel(); resolveTask = nil
@@ -306,6 +311,11 @@ final class NotchOverlayController {
     /// object only owns the window's visibility and interactivity while
     /// `.onboarding` is the active phase.
     func presentOnboarding(_ controller: OnboardingController) {
+        // A second flow replacing a live one would orphan its camera,
+        // sweep window and permissions poll — stop the outgoing one first.
+        if case .onboarding(let outgoing) = content, outgoing !== controller {
+            outgoing.teardown()
+        }
         isArmed = false
         onActivate = nil
         resolveTask?.cancel(); resolveTask = nil
@@ -348,6 +358,7 @@ final class NotchOverlayController {
     /// collapses on its own; failure plays its animation and holds until
     /// either the hold expires or the user hovers to retry.
     func finish(success: Bool) {
+        guard phase != .onboarding else { return }
         resolveTask?.cancel()
         scanTimeoutTask?.cancel()
 
@@ -428,7 +439,7 @@ final class NotchOverlayController {
     /// shrinking away (unlocking fires a cancel at the same moment the
     /// success animation is finishing).
     func dismissImmediately() {
-        guard phase != .success, phase != .collapsing else { return }
+        guard phase != .success, phase != .collapsing, phase != .onboarding else { return }
         resolveTask?.cancel(); resolveTask = nil
         scanTimeoutTask?.cancel(); scanTimeoutTask = nil
         phase = .closed

@@ -109,6 +109,9 @@ enum UnlockTrigger: String, CaseIterable, Identifiable {
 final class GlanceSettings {
     static let shared = GlanceSettings()
 
+    /// Fallback when nothing valid is persisted (or the set would go empty).
+    static let defaultUnlockTriggers: Set<UnlockTrigger> = [.onWake, .onLock]
+
     private enum Key {
         static let isFaceUnlockEnabled = "GlanceSettings.isFaceUnlockEnabled"
         static let matchThreshold = "GlanceSettings.matchThreshold"
@@ -201,7 +204,7 @@ final class GlanceSettings {
             // itself empty, so the second call's `isEmpty` check is false
             // and it falls straight through to `defaults.set` below.
             if unlockTriggers.isEmpty {
-                unlockTriggers = oldValue.isEmpty ? Set(UnlockTrigger.allCases) : oldValue
+                unlockTriggers = oldValue.isEmpty ? Self.defaultUnlockTriggers : oldValue
             }
             defaults.set(unlockTriggers.map(\.rawValue), forKey: Key.unlockTriggers)
         }
@@ -308,9 +311,9 @@ final class GlanceSettings {
         // specifically to use Face Unlock, so requiring an extra opt-in
         // toggle afterward would be a dead end, not a safety rail.
         isFaceUnlockEnabled = defaults.object(forKey: Key.isFaceUnlockEnabled) as? Bool ?? true
-        // Matches `MatchConfidenceLevel.standard` ("Default" on the
+        // Defined by `MatchConfidenceLevel.standard` ("Default" on the
         // Recognition page) — see RecognitionSettingsPage.swift.
-        matchThreshold = defaults.object(forKey: Key.matchThreshold) as? Float ?? 0.66
+        matchThreshold = defaults.object(forKey: Key.matchThreshold) as? Float ?? MatchConfidenceLevel.standard.threshold
         livenessChecksEnabled = defaults.object(forKey: Key.livenessChecksEnabled) as? Bool ?? true
         // Light by default, deliberately. Heavy requires one of flat-vs-3D,
         // depth/pose, or a blink to actually fire before it will unlock —
@@ -355,10 +358,13 @@ final class GlanceSettings {
                 // actually worked, given why the merge happened) should keep
                 // working the same way rather than silently losing it.
                 if raw == "onActivity" { return .onWake }
-                return UnlockTrigger(rawValue: raw)
+                // `.onSpace` is superseded (any keypress scans now) — drop it
+                // so it never sits hidden in the persisted set.
+                guard let trigger = UnlockTrigger(rawValue: raw), trigger != .onSpace else { return nil }
+                return trigger
             }
         unlockTriggers = storedTriggers.map(Set.init).flatMap { $0.isEmpty ? nil : $0 }
-            ?? [.onWake, .onLock]
+            ?? Self.defaultUnlockTriggers
         retryOnHover = defaults.object(forKey: Key.retryOnHover) as? Bool ?? true
         faceDetectionSeconds = (defaults.object(forKey: Key.faceDetectionSeconds) as? Int)
             .map { min(max($0, Self.faceDetectionRange.lowerBound), Self.faceDetectionRange.upperBound) }

@@ -147,7 +147,7 @@ struct RecognitionSettingsPage: View {
 /// rather than exposing the raw cosine-similarity threshold directly, since
 /// a number in -1...1 means nothing to someone tuning how strict face
 /// unlock should be.
-private enum MatchConfidenceLevel: Int, CaseIterable {
+enum MatchConfidenceLevel: Int, CaseIterable {
     case lessStrict, standard, moreStrict
 
     var title: String {
@@ -158,11 +158,13 @@ private enum MatchConfidenceLevel: Int, CaseIterable {
         }
     }
 
+    /// Single source of truth for the match threshold — `GlanceSettings`'
+    /// fresh-install default is `.standard.threshold`.
     var threshold: Float {
         switch self {
-        case .lessStrict: return 0.58
-        case .standard: return 0.63
-        case .moreStrict: return 0.68
+        case .lessStrict: return 0.60
+        case .standard: return 0.66
+        case .moreStrict: return 0.72
         }
     }
 

@@ -630,6 +630,8 @@ final class OnboardingController {
             withAnimation(OnboardingMetrics.stepAnimation) { step = previous }
             if step == .permissions {
                 startPermissionsPolling()
+            } else {
+                stopPermissionsPolling()
             }
         }
     }
@@ -679,8 +681,9 @@ final class OnboardingController {
         refreshPermissions()
         permissionsPollTask?.cancel()
         permissionsPollTask = Task { [weak self] in
-            while let self, !Task.isCancelled {
+            while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
                 self.refreshPermissions()
             }
         }
@@ -1000,20 +1003,22 @@ final class OnboardingController {
             // (`collectedSamples` is empty in the password-only flow, which
             // shares this method and must not try to write an identity.)
             store.reloadIfUnlocked()
+            let enrollName = pendingName.trimmingCharacters(in: .whitespacesAndNewlines)
             if !collectedSamples.isEmpty {
-                let name = pendingName.trimmingCharacters(in: .whitespacesAndNewlines)
                 // The naming step couldn't run this check — the store was
                 // still locked and therefore unreadable. Bounce back rather
                 // than saving over, or silently merging into, someone else.
-                guard !store.nameIsTaken(name, excluding: enrollmentTarget.identityID) else {
-                    nameError = "A face named \"\(name)\" is already enrolled."
+                guard !store.nameIsTaken(enrollName, excluding: enrollmentTarget.identityID) else {
+                    nameError = "A face named \"\(enrollName)\" is already enrolled."
                     navDirection = .backward
                     withAnimation(OnboardingMetrics.stepAnimation) { step = .name }
                     return false
                 }
-                try commitEnrollment(name: name)
             }
 
+            // Password first, identity second: if the keychain write throws,
+            // nothing has been committed yet, so a retry doesn't trip
+            // `nameIsTaken` on the half-saved identity.
             try await Task.detached(priority: .userInitiated) {
                 guard var bytes = trimmed.data(using: .utf8) else {
                     throw SecureCredentialError.emptyPassword
@@ -1021,6 +1026,9 @@ final class OnboardingController {
                 defer { bytes.resetBytes(in: 0..<bytes.count) }
                 try SecureCredentialManager.savePassword(bytes)
             }.value
+            if !collectedSamples.isEmpty {
+                try commitEnrollment(name: enrollName)
+            }
             passwordError = nil
             navDirection = .forward
             withAnimation(OnboardingMetrics.stepAnimation) { step = .complete }

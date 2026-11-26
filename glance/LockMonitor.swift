@@ -10,6 +10,7 @@ import AppKit
 import CoreGraphics
 import Observation
 import OSLog
+import os
 
 /// Which signal most recently fired. `withObservationTracking`'s `onChange`
 /// doesn't say *which* tracked property changed, so observers that need to
@@ -167,6 +168,23 @@ final class LockMonitor {
     /// server instead of derived from a spoofable distributed notification.
     /// Returns `false` (fail-closed) if the session dictionary is unavailable.
     nonisolated static func isScreenActuallyLocked() -> Bool {
+        let result = readScreenLockedFlag()
+        // The scan loop polls this every ~20ms; log only on a state change.
+        let previous = lastLockCheckResult.withLock { state -> Bool? in
+            let old = state
+            state = result
+            return old
+        }
+        if previous != result {
+            Self.log.info("lockCheck: result=\(result, privacy: .public)")
+        }
+        return result
+    }
+
+    /// Last value returned by `isScreenActuallyLocked()`, for change-only logging.
+    private nonisolated static let lastLockCheckResult = OSAllocatedUnfairLock<Bool?>(initialState: nil)
+
+    private nonisolated static func readScreenLockedFlag() -> Bool {
         guard let dict = CGSessionCopyCurrentDictionary() as? [String: Any] else {
             Self.log.info("lockCheck: dict=nil")
             return false
@@ -178,7 +196,6 @@ final class LockMonitor {
         // CGSSession can encode this flag as a Bool, numeric value, or "1".
         let result = (raw as? Bool)
             ?? ((raw as? Int).map { $0 != 0 } ?? ((raw as? String).map { $0 == "1" } ?? false))
-        Self.log.info("lockCheck: value=\(String(describing: raw), privacy: .public) type=\(String(describing: type(of: raw)), privacy: .public) result=\(result, privacy: .public)")
         return result
     }
 }
