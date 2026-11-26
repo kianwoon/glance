@@ -130,6 +130,13 @@ struct PreSetupStepView: View {
             }
             Spacer(minLength: 4)
 
+            if let error = controller.enrollmentBlockedError {
+                Text(error)
+                    .font(GlanceTheme.Font.rowDetail)
+                    .foregroundStyle(GlanceTheme.statusDenied)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack(spacing: 10) {
                 PillButton(title: "Back", style: .secondary) {
                     controller.back()
@@ -224,7 +231,20 @@ struct EnrollStepView: View {
         )
     }
 
+    @ViewBuilder
     private var instructionLabel: some View {
+        if let error = controller.enrollmentBlockedError {
+            Text(error)
+                .font(GlanceTheme.Font.rowDetail)
+                .foregroundStyle(GlanceTheme.statusDenied)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            guidedInstructionLabel
+        }
+    }
+
+    private var guidedInstructionLabel: some View {
         Text(controller.enrollmentInstruction)
             .font(GlanceTheme.Font.instruction)
             .foregroundStyle(.white)

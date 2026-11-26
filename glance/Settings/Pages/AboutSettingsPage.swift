@@ -66,6 +66,13 @@ struct AboutSettingsPage: View {
 
             SettingsRowContent(title: "Automatically check for updates") {
                 GlanceToggle(isOn: $updater.automaticallyChecksForUpdates)
+                    .disabled(updater.updatesDisabledReason != nil)
+            }
+
+            if let reason = updater.updatesDisabledReason {
+                SettingsCaption(text: reason)
+                    .padding(.horizontal, SettingsMetrics.contentHorizontalPadding)
+                    .padding(.vertical, SettingsMetrics.sectionTitleVerticalPadding)
             }
 
             SettingsGroupDivider()

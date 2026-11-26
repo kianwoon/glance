@@ -4,8 +4,8 @@
 //
 //  Thin wrapper around Sparkle's `SPUStandardUpdaterController` — the
 //  auto-update mechanism for glance, which ships outside the Mac App Store
-//  (see RELEASING.md at the repo root for the full release process, feed
-//  URL, and signing-key setup this depends on).
+//  (the appcast feed URL and EdDSA public key come from `Info.plist`:
+//  `SUFeedURL` and `SUPublicEDKey`).
 //
 //  Split into two types because Sparkle's delegate protocols are `@objc`
 //  and need an `NSObject`-backed conformer, which doesn't mix with the
@@ -44,8 +44,41 @@ final class UpdaterController {
     /// on-disk preference. This is also why `GlanceSettings
     /// .autoCheckForUpdates` was deleted rather than kept alongside it.
     var automaticallyChecksForUpdates: Bool {
-        get { controller.updater.automaticallyChecksForUpdates }
-        set { controller.updater.automaticallyChecksForUpdates = newValue }
+        get { Self.isUpdateCapableBuild && controller.updater.automaticallyChecksForUpdates }
+        set {
+            guard Self.isUpdateCapableBuild else { return }
+            controller.updater.automaticallyChecksForUpdates = newValue
+        }
+    }
+
+    /// True only when the running app's code signature carries a Team
+    /// Identifier. Locally re-signed forks (self-signed, no Team ID) must
+    /// not install upstream releases from the Info.plist feed — that would
+    /// replace the fork's build with the official one.
+    static var isUpdateCapableBuild: Bool { cachedIsUpdateCapableBuild }
+
+    private static let cachedIsUpdateCapableBuild: Bool = {
+        var code: SecCode?
+        guard SecCodeCopySelf(SecCSFlags(), &code) == errSecSuccess, let code else { return false }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, SecCSFlags(), &staticCode) == errSecSuccess,
+              let staticCode
+        else { return false }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(
+            staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info
+        ) == errSecSuccess,
+            let dict = info as? [String: Any]
+        else { return false }
+        let teamID = dict[kSecCodeInfoTeamIdentifier as String] as? String
+        return !(teamID ?? "").isEmpty
+    }()
+
+    /// Non-nil when updates are unavailable in this build; shown in About.
+    var updatesDisabledReason: String? {
+        Self.isUpdateCapableBuild
+            ? nil
+            : "Updates are disabled in locally signed builds — they would replace this build with the official release."
     }
 
     /// True from the moment Sparkle is about to show anything — a modal
@@ -85,7 +118,7 @@ final class UpdaterController {
             // closure itself carries no actor isolation of its own.
             let value = updater.canCheckForUpdates
             Task { @MainActor [weak self] in
-                self?.canCheckForUpdates = value
+                self?.canCheckForUpdates = value && Self.isUpdateCapableBuild
             }
         }
     }
@@ -98,6 +131,7 @@ final class UpdaterController {
     /// throwing entry point is on the lower-level `SPUUpdater`, not on
     /// this controller.
     func start() {
+        guard Self.isUpdateCapableBuild else { return }
         controller.startUpdater()
     }
 
@@ -105,6 +139,7 @@ final class UpdaterController {
     /// standard progress UI and, per its own docs, verbosely reports
     /// whatever it finds (up to date / update available / error).
     func checkForUpdates() {
+        guard Self.isUpdateCapableBuild else { return }
         controller.checkForUpdates(nil)
     }
 }

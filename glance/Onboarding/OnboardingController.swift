@@ -517,6 +517,12 @@ final class OnboardingController {
     var pendingName: String = ""
     private(set) var nameError: String?
 
+    /// Shown instead of enrolling when the ArcFace model failed to load.
+    private static let fallbackEmbedderMessage =
+        "Face model failed to load — reinstall Glance. Enrollment is disabled."
+    /// Non-nil when enrollment is blocked; the pre-setup and enroll views show it.
+    private(set) var enrollmentBlockedError: String?
+
     /// Naming is the last input in an add/recapture flow, but only the
     /// halfway point of first-run setup, where the password still follows.
     var nameStepPrimaryTitle: String { isEnrollmentOnly ? "Save" : "Continue" }
@@ -551,6 +557,12 @@ final class OnboardingController {
     // MARK: - Navigation
 
     func advance() {
+        // The generic Vision feature-print fallback can't reliably tell
+        // faces apart, so never enter enrollment with it.
+        if step == .preSetup, pipeline.usingFallbackEmbedder {
+            enrollmentBlockedError = Self.fallbackEmbedderMessage
+            return
+        }
         navDirection = .forward
         let leavingStep = step
         withAnimation(OnboardingMetrics.stepAnimation) {
@@ -657,6 +669,11 @@ final class OnboardingController {
 
     private func beginEnrollment() {
         guard step == .enroll else { return }
+        // Covers the add/recapture flows, which start directly at `.enroll`.
+        if pipeline.usingFallbackEmbedder {
+            enrollmentBlockedError = Self.fallbackEmbedderMessage
+            return
+        }
         guideVisible = true
         cameraPreviewVisible = true
         showCheckmark = false

@@ -247,6 +247,7 @@ final class FaceUnlockCoordinator {
             statusMessage = "Face unlock is on, but no password is stored yet."
             return
         }
+        guard !refusesFallbackEmbedder(context: "evaluateTrigger") else { return }
 
         // Whether *this specific signal* should also kick off a scan right
         // away, vs. just making the notch/pill available to hover. A
@@ -369,6 +370,7 @@ final class FaceUnlockCoordinator {
         if !screenPresent { Self.log.info("guard aborted: screenPresent=false"); return }
         if !sessionUnlocked { Self.log.info("guard aborted: sessionUnlocked=false"); return }
         if !hasStoredPassword { Self.log.info("guard aborted: hasStoredPassword=false"); return }
+        if refusesFallbackEmbedder(context: "handleSpaceKeyPress") { return }
 
         // Already looking — swallow auto-repeat and double-presses, and don't
         // fight an auto-scan already in flight.
@@ -448,6 +450,16 @@ final class FaceUnlockCoordinator {
     /// seconds later, while the surviving cycle keeps polling a session
     /// that is no longer running and finds no frames — so the scan
     /// animation plays out its full duration and nothing ever unlocks.
+    /// True (after logging and setting `statusMessage`) when the pipeline is
+    /// on the fallback embedder. Its scores aren't face-identity scores and
+    /// the unlock threshold is tuned for ArcFace, so it must never unlock.
+    private func refusesFallbackEmbedder(context: String) -> Bool {
+        guard pipeline.usingFallbackEmbedder else { return false }
+        Self.log.error("\(context, privacy: .public) abort: usingFallbackEmbedder=true")
+        statusMessage = "Face model failed to load — face unlock is disabled."
+        return true
+    }
+
     private func runScanCycle(generation: Int) async {
         // Only the current generation clears the flag — a superseded cycle
         // must not mark the newer one as finished.
@@ -458,6 +470,7 @@ final class FaceUnlockCoordinator {
             statusMessage = "Stored password was rejected — update it in Password settings."
             return
         }
+        guard !refusesFallbackEmbedder(context: "runScanCycle") else { return }
 
         await camera.start()
         guard generation == scanGeneration else { return }
@@ -530,12 +543,15 @@ final class FaceUnlockCoordinator {
                 scanPausedForTyping = false
                 return
             }
-            statusMessage = "No face detected."
+            // A camera failure mid-scan keeps its own message instead of
+            // being reported as "No face detected."
+            let cameraError = camera.errorMessage
+            statusMessage = cameraError ?? "No face detected."
             if showsUI {
                 // No explicit collapse call: NotchOverlayController's own
                 // scanning timeout (started by beginScanning() above) fires
                 // on the same mark and quietly collapses on its own.
-                statusMessage = "No face detected — hover the notch to try again."
+                statusMessage = cameraError ?? "No face detected — hover the notch to try again."
                 scheduleAutoRetryIfEnabled(after: NotchOverlayController.shared.collapseAnimationDuration)
             } else {
                 scheduleAutoRetryIfEnabled(after: headlessRetryDelay)
@@ -672,6 +688,12 @@ final class FaceUnlockCoordinator {
         while Date() < deadline, !Task.isCancelled,
               !requireOverlayScanning || NotchOverlayController.shared.phase == .scanning {
             guard LockMonitor.isScreenActuallyLocked() else { return .noResolution }
+            // Camera died or was interrupted mid-scan: report that rather
+            // than letting the window expire as "No face detected."
+            if let cameraError = camera.errorMessage {
+                statusMessage = cameraError
+                return .noResolution
+            }
 
             guard let frame = camera.currentFrame, frame.id != lastProcessedFrameID else {
                 // 20ms rather than the old 150ms: dense enough to keep the

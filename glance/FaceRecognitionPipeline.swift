@@ -11,6 +11,7 @@
 import Foundation
 import CoreGraphics
 import Observation
+import os
 
 nonisolated struct FaceRecognitionResult {
     let embedding: [Float]
@@ -45,7 +46,10 @@ final class FaceRecognitionPipeline {
     /// been converted yet — see tools/convert_arcface.py) and the pipeline
     /// fell back to the much weaker Vision feature-print embedder. Surfaced
     /// in the UI rather than failing silently, since recognition quality
-    /// degrades substantially in this fallback mode.
+    /// degrades substantially in this fallback mode. The fallback is a generic
+    /// image descriptor, not a face-identity embedding, and the unlock
+    /// threshold is tuned for ArcFace cosine scores — so unlock and
+    /// enrollment refuse to run while this is true.
     private(set) var usingFallbackEmbedder: Bool
     private(set) var fallbackReason: String?
 
@@ -127,9 +131,16 @@ final class FaceRecognitionPipeline {
     /// rather than routing through GlanceSettings directly, because this is
     /// read from `selectDominantFace` — a `nonisolated static func` called
     /// from a background `Task.detached` — which can't synchronously touch
-    /// GlanceSettings' MainActor-isolated storage. Acceptable here since it's
-    /// a UI-tunable heuristic float, not security-sensitive state.
-    nonisolated(unsafe) static var minimumProminentFaceWidth: Float = 0.18
+    /// GlanceSettings' MainActor-isolated storage. Backed by an unfair lock so
+    /// the main-thread writes and detached-task reads don't race.
+    nonisolated static var minimumProminentFaceWidth: Float {
+        get { minimumProminentFaceWidthStorage.withLock { $0 } }
+        set { minimumProminentFaceWidthStorage.withLock { $0 = newValue } }
+    }
+
+    private nonisolated static let defaultMinimumProminentFaceWidth: Float = 0.18
+    private nonisolated static let minimumProminentFaceWidthStorage =
+        OSAllocatedUnfairLock<Float>(initialState: defaultMinimumProminentFaceWidth)
 
     /// How far (in normalized 0...1 frame coordinates) a face's center may
     /// drift from the previously-selected face and still count as "the same
