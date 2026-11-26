@@ -178,4 +178,4 @@ physics.
 
 ## License
 
-[MIT](LICENSE) © Jonathan Zhou
+[MIT](LICENSE)
