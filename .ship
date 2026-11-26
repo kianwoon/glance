@@ -1,0 +1,8 @@
+# ship config — see `ship --help`.
+# Matches how the installed app was produced: an unsigned Release build,
+# re-signed with the local "GlanceDev" identity (no entitlements) so macOS
+# keeps the Accessibility / Camera / Input Monitoring grants across installs.
+build = xcodebuild -project glance.xcodeproj -scheme glance -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build && codesign --force --deep --sign GlanceDev build/Build/Products/Release/glance.app
+artifact = build/Build/Products/Release/glance.app
+install = /Applications/glance.app
+verify = codesign --verify --deep --strict build/Build/Products/Release/glance.app
