@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "glance/SecureCredentialManager.swift": {
-    "mtime": 1795716253.1636899,
-    "seen": 1795716296.801911,
-    "ast_hash": "a6dc13ebb2f19f4593cbad9ceb85a0e0",
+    "mtime": 1795717906.9880228,
+    "seen": 1795717920.730054,
+    "ast_hash": "2c8ad6c4976da060a8b9441cf04f3ece",
     "semantic_hash": ""
   },
   "glance/SecureFaceStore.swift": {

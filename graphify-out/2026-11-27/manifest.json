@@ -48,10 +48,10 @@
     "semantic_hash": "5b268a5d28eed0c709464dfcf1d52ddc"
   },
   "glance/CameraManager.swift": {
-    "mtime": 1795714965.5598588,
-    "seen": 1795715590.294253,
-    "ast_hash": "48f30937008f5b2d9d896b733d4531ff",
-    "semantic_hash": "48f30937008f5b2d9d896b733d4531ff"
+    "mtime": 1795716865.472033,
+    "seen": 1795716882.5698838,
+    "ast_hash": "a7e2c9679123f9571c9159edc78b6474",
+    "semantic_hash": ""
   },
   "glance/CameraPreviewView.swift": {
     "mtime": 1795714965.5599372,
@@ -96,15 +96,15 @@
     "semantic_hash": "f0326ff0c0602da880d399eb40ea1935"
   },
   "glance/FaceRecognitionPipeline.swift": {
-    "mtime": 1795714965.54578,
-    "seen": 1795715590.2942562,
-    "ast_hash": "5b25587025b1d77953481ce18bb14ddc",
-    "semantic_hash": "5b25587025b1d77953481ce18bb14ddc"
+    "mtime": 1795716752.678194,
+    "seen": 1795716882.56989,
+    "ast_hash": "ec8032f68e0cbf1c8a913d2698aed80d",
+    "semantic_hash": ""
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1795716262.9281113,
-    "seen": 1795716296.8018901,
-    "ast_hash": "88c9ca50cc8f5f11c749e16867b09a6e",
+    "mtime": 1795716777.6480935,
+    "seen": 1795716882.569891,
+    "ast_hash": "e8c07943ed1a785f9d97356cbc44a8dc",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
@@ -288,9 +288,9 @@
     "semantic_hash": "6e78becd5f496dd6a4ca5fe8187c1445"
   },
   "glance/Onboarding/OnboardingController.swift": {
-    "mtime": 1795715464.5200663,
-    "seen": 1795715590.29427,
-    "ast_hash": "0fb8dc266a2d9b545ffd66e12b870b42",
+    "mtime": 1795716772.4208775,
+    "seen": 1795716882.569911,
+    "ast_hash": "13427f24aa5d1026f962c862edbb7535",
     "semantic_hash": ""
   },
   "glance/Onboarding/OnboardingControls.swift": {
@@ -312,10 +312,10 @@
     "semantic_hash": "3c79cd1675a34daa2273e538a170968e"
   },
   "glance/Onboarding/OnboardingStepViews.swift": {
-    "mtime": 1795714965.541587,
-    "seen": 1795715590.294272,
-    "ast_hash": "f3e5f8b027b509b125c17bca2492f3b4",
-    "semantic_hash": "f3e5f8b027b509b125c17bca2492f3b4"
+    "mtime": 1795716776.6766596,
+    "seen": 1795716882.5699131,
+    "ast_hash": "893e767ee2f082fb45fea2755cc11b48",
+    "semantic_hash": ""
   },
   "glance/POCController.swift": {
     "mtime": 1795716104.7748582,
@@ -348,10 +348,10 @@
     "semantic_hash": ""
   },
   "glance/Settings/Pages/AboutSettingsPage.swift": {
-    "mtime": 1795714965.540238,
-    "seen": 1795715590.294275,
-    "ast_hash": "dd1fd8e86c032a7026aa82dfceebcd30",
-    "semantic_hash": "dd1fd8e86c032a7026aa82dfceebcd30"
+    "mtime": 1795716793.4796019,
+    "seen": 1795716882.569916,
+    "ast_hash": "6db61c6870a506017a74fd0480b44eca",
+    "semantic_hash": ""
   },
   "glance/Settings/Pages/CameraSettingsPage.swift": {
     "mtime": 1795714965.540532,
@@ -420,10 +420,10 @@
     "semantic_hash": ""
   },
   "glance/Updater/UpdaterController.swift": {
-    "mtime": 1795714965.5495048,
-    "seen": 1795715590.294281,
-    "ast_hash": "aeabd815b624a5118f3a8641c3fbfd42",
-    "semantic_hash": "aeabd815b624a5118f3a8641c3fbfd42"
+    "mtime": 1795716788.6595304,
+    "seen": 1795716882.5699232,
+    "ast_hash": "52aaf648fd2eda0b3370d95c2587ee61",
+    "semantic_hash": ""
   },
   "glance/glanceApp.swift": {
     "mtime": 1795714965.5417979,
