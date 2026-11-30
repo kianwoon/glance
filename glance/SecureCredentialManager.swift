@@ -3,12 +3,12 @@
 //  glance
 //
 //  Two-tier password storage on top of KeychainManager:
-//    1. Session key (256-bit AES) — device-local Keychain item gated by
-//       `userPresence` (Touch ID or the device password). Read once per
-//       session with a prompt, then cached in memory until the session is
-//       locked (manually, by SessionAutoLocker, or by quitting the app).
-//       Ungated keys written by older builds are re-gated after the user
-//       authenticates once.
+//    1. Session key (256-bit AES) — device-local Keychain item. At app
+//       launch it is loaded silently (no prompt) so face unlock works right
+//       after a restart; every other unlock (after an auto-lock, from the
+//       menu or Settings) proves presence with Touch ID or the device
+//       password first. Cached in memory until the session is locked
+//       (manually, by SessionAutoLocker, or by quitting the app).
 //    2. Encrypted password blob (AES-GCM) — Keychain item, no biometric gate.
 //       Meaningless without the session key, so it's safe to read at any
 //       time — including from the lock screen, where a Touch ID prompt
@@ -162,15 +162,16 @@ enum SecureCredentialManager {
         KeychainManager.exists(account: passwordBlobAccount)
     }
 
-    /// Installs the session key in memory, always after the user proves
-    /// presence (Touch ID or device password). A presence-gated key prompts
-    /// through the Keychain itself; an ungated key left by an older build is
-    /// readable silently, so the user is authenticated explicitly first and
-    /// the key is then re-gated. On a genuine first run, mints a gated key —
-    /// nothing is protected by it yet, so that path needs no prompt.
-    /// Blocking (it waits on the prompt); call from a background task.
-    nonisolated static func unlockSession(reason: String) throws {
-        try installSessionKey(reason: reason)
+    /// Installs the session key in memory. With `requirePresence` (the
+    /// default, used by every user-initiated unlock) the user proves
+    /// presence first (Touch ID or device password). Only the launch path
+    /// passes `false`: a key readable without UI is then installed silently.
+    /// A key the Keychain itself gates (signed builds) can't be read without
+    /// UI, so launch still prompts there. On a genuine first run, mints a
+    /// key — nothing is protected by it yet, so that path needs no prompt.
+    /// Blocking (it may wait on a prompt); call from a background task.
+    nonisolated static func unlockSession(reason: String, requirePresence: Bool = true) throws {
+        try installSessionKey(reason: reason, requirePresence: requirePresence)
         primePasswordBlobCache()
     }
 
@@ -185,7 +186,7 @@ enum SecureCredentialManager {
         sessionLock.unlock()
     }
 
-    nonisolated private static func installSessionKey(reason: String) throws {
+    nonisolated private static func installSessionKey(reason: String, requirePresence: Bool) throws {
         if cachedKey() != nil { return }
 
         // The existence check prevents a silent ACL rejection from being
@@ -207,8 +208,13 @@ enum SecureCredentialManager {
                 // On the legacy login keychain this is the only gate there is:
                 // it ignores the item's access control (see
                 // `KeychainManager.enforcesAccessControl`), so every unlock
-                // ends up here and the user proves presence explicitly.
-                try authenticateUser(reason: reason)
+                // ends up here and the user proves presence explicitly —
+                // except the launch-time unlock, which skips it by design.
+                if requirePresence {
+                    try authenticateUser(reason: reason)
+                } else {
+                    Self.log.info("launch unlock: ungated session key, installing without presence check")
+                }
                 // A concurrent unlock may have finished while this one was
                 // prompting — don't re-gate or reinstall over it.
                 if cachedKey() != nil { return }
@@ -219,6 +225,9 @@ enum SecureCredentialManager {
                 return
             }
 
+            if !requirePresence {
+                Self.log.info("launch unlock: session key is Keychain-gated, falling back to prompt")
+            }
             let context = LAContext()
             context.localizedReason = reason
             let data = try KeychainManager.read(account: sessionKeyAccount, context: context)

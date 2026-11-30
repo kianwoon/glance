@@ -44,11 +44,14 @@ final class POCController {
     // MARK: - Session
 
     /// Must succeed before `savePassword()` or `injectStoredPassword()` will do anything.
-    func unlockSession() async {
+    func unlockSession(requirePresence: Bool = true) async {
         sessionError = nil
         do {
             try await Task.detached(priority: .userInitiated) {
-                try SecureCredentialManager.unlockSession(reason: "Authenticate to set up or use glance")
+                try SecureCredentialManager.unlockSession(
+                    reason: "Authenticate to set up or use glance",
+                    requirePresence: requirePresence
+                )
             }.value
             isSessionUnlocked = true
         } catch {
@@ -57,12 +60,13 @@ final class POCController {
         }
     }
 
-    /// Launch-time unlock: prompts for Touch ID only when Glance is already
-    /// set up (something is encrypted under the session key). On a fresh
-    /// install onboarding owns the first unlock, so nothing is shown here.
+    /// Launch-time unlock: loads the session key without a Touch ID prompt
+    /// when Glance is already set up (something is encrypted under the
+    /// session key), so face unlock works straight after a restart. On a
+    /// fresh install onboarding owns the first unlock, so nothing runs here.
     func unlockSessionIfSetUp() async {
         guard SecureCredentialManager.hasSessionEncryptedData else { return }
-        await unlockSession()
+        await unlockSession(requirePresence: false)
     }
 
     func lockSession() {
