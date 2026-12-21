@@ -57,6 +57,21 @@ enum AwayLockSelfTest {
         check(PresenceCheckResult.nobody.meansAway && PresenceCheckResult.someoneElse.meansAway, "nobody / someone else → lock")
         check(!PresenceCheckResult.present.meansAway && !PresenceCheckResult.unavailable.meansAway,
               "present / camera unavailable → never lock")
+        check(!PresenceCheckResult.uncertain.meansAway, "maybe you → never lock")
+
+        print("4. Only me: near miss vs stranger")
+        let bar: Float = 0.63
+        check(OnlyMeFrameVerdict.classify(matched: false, bestSimilarity: 0.595, matchThreshold: bar) == .maybeMe,
+              "0.595 against 0.63 (the 2026-12-21 lockout) → maybe me")
+        check(OnlyMeFrameVerdict.classify(matched: false, bestSimilarity: 0.20, matchThreshold: bar) == .stranger,
+              "0.20 → stranger")
+        check(OnlyMeFrameVerdict.classify(matched: false, bestSimilarity: nil, matchThreshold: bar) == .maybeMe,
+              "face too small to recognize → maybe me")
+        check(OnlyMeFrameVerdict.classify(matched: true, bestSimilarity: 0.70, matchThreshold: bar) == .me, "match → me")
+        check(OnlyMeCheckSummary.result(sawStranger: true, sawMaybeMe: true) == .uncertain,
+              "stranger plus a maybe-me frame → don't lock")
+        check(OnlyMeCheckSummary.result(sawStranger: true, sawMaybeMe: false) == .someoneElse, "only strangers → lock")
+        check(OnlyMeCheckSummary.result(sawStranger: false, sawMaybeMe: false) == .nobody, "no face → nobody")
 
         print(failures == 0 ? "PASS" : "FAILED: \(failures)")
         exit(failures == 0 ? 0 : 1)

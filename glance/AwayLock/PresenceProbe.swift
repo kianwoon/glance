@@ -27,11 +27,16 @@ final class PresenceProbe {
     private let minimumFrames = 3
     private let framePoll: Duration = .milliseconds(100)
 
+    /// Highest similarity to an enrolled face during the last check ("Only
+    /// me" mode), for the log — nil when no face was recognized.
+    private(set) var lastBestSimilarity: Float?
+
     init(pipeline: FaceRecognitionPipeline) {
         self.pipeline = pipeline
     }
 
     func check(mode: AwayLockPresenceMode) async -> PresenceCheckResult {
+        lastBestSimilarity = nil
         let identities = FaceEnrollmentStore.shared.activeIdentities
         // "Only me" with nobody to recognize can't tell you from anyone else.
         if mode == .onlyMe && identities.isEmpty { return .unavailable }
@@ -46,6 +51,8 @@ final class PresenceProbe {
         var lastFrameID: UInt64?
         var frames = 0
         var sawFace = false
+        var sawStranger = false
+        var sawMaybeMe = false
 
         while Date() < deadline {
             // Locked meanwhile (by hand, or by macOS): the question is moot.
@@ -61,24 +68,46 @@ final class PresenceProbe {
                 let faces = (try? FaceDetector.detectFaces(in: frame.image)) ?? []
                 guard let largest = FaceRecognitionPipeline.largestFace(in: faces) else { return .noFace }
                 guard mode == .onlyMe else { return .counts }
-                guard let result = try? pipeline.recognize(largest, in: frame) else { return .unrecognized }
+                guard let result = try? pipeline.recognize(largest, in: frame) else {
+                    return .onlyMe(.maybeMe, similarity: nil)
+                }
                 let scored = pipeline.score(result.embedding, against: identities)
-                return pipeline.bestMatch(in: scored, threshold: threshold) == nil ? .unrecognized : .counts
+                let best = scored.map(\.maxSampleSimilarity).max()
+                let verdict = OnlyMeFrameVerdict.classify(
+                    matched: pipeline.bestMatch(in: scored, threshold: threshold) != nil,
+                    bestSimilarity: best,
+                    matchThreshold: threshold
+                )
+                return .onlyMe(verdict, similarity: best)
             }.value
 
             switch verdict {
             case .counts: return .present
-            case .unrecognized: sawFace = true
+            case .onlyMe(let onlyMe, let similarity):
+                if let similarity {
+                    lastBestSimilarity = max(lastBestSimilarity ?? similarity, similarity)
+                }
+                switch onlyMe {
+                case .me: return .present
+                case .maybeMe: sawMaybeMe = true
+                case .stranger: sawStranger = true
+                }
+                sawFace = true
             case .noFace: break
             }
             try? await Task.sleep(for: framePoll)
         }
 
         guard frames >= minimumFrames else { return .unavailable }
+        if mode == .onlyMe {
+            return OnlyMeCheckSummary.result(sawStranger: sawStranger, sawMaybeMe: sawMaybeMe)
+        }
         return sawFace ? .someoneElse : .nobody
     }
 
     private enum FrameVerdict: Sendable {
-        case counts, unrecognized, noFace
+        case counts
+        case onlyMe(OnlyMeFrameVerdict, similarity: Float?)
+        case noFace
     }
 }

@@ -62,7 +62,7 @@ struct AwayLockSettingsPage: View {
                 ? "Any face in view keeps your Mac unlocked."
                 : "Any face in view keeps your Mac unlocked. Add your face to use \"Only me\"."
         case .onlyMe:
-            return "Locks if someone else is at your Mac. If recognition misses you, it may lock while you're there."
+            return "Locks if someone clearly not you is at your Mac. A face that might be you — dim light, an angle — keeps it unlocked."
         }
     }
 }

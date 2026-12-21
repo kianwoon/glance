@@ -55,8 +55,12 @@ nonisolated enum PresenceCheckResult: Equatable {
     case present
     /// No face at all for the whole check.
     case nobody
-    /// Faces were seen, but none recognized ("Only me" mode only).
+    /// Only faces that are clearly not an enrolled person ("Only me" mode).
     case someoneElse
+    /// A face that might be you — a near miss, or one too small or blurred
+    /// to recognize ("Only me" mode). Never locks: a dim room lowers your
+    /// own score, and locking on a maybe would lock you out of your own Mac.
+    case uncertain
     /// The camera couldn't answer (no device, denied, failed to start).
     case unavailable
 
@@ -68,8 +72,48 @@ nonisolated enum PresenceCheckResult: Equatable {
         case .present: return "present"
         case .nobody: return "nobody"
         case .someoneElse: return "someoneElse"
+        case .uncertain: return "uncertain"
         case .unavailable: return "unavailable"
         }
+    }
+}
+
+/// How one frame's face scored against the enrolled identities in "Only me"
+/// mode.
+nonisolated enum OnlyMeFrameVerdict: Equatable {
+    /// Matched — the same bar face unlock uses.
+    case me
+    /// Below the match bar but within `strangerMargin` of it: probably you
+    /// in poor light or at an angle.
+    case maybeMe
+    /// Far enough below the bar that it isn't an enrolled person.
+    case stranger
+
+    /// How far below the match threshold a face must score before it counts
+    /// as someone else. Your own near-misses in dim light measured 0.595
+    /// against a 0.63 bar (2026-12-21 log), so the band must comfortably
+    /// cover that. Not yet measured against real other people — the
+    /// `check:` log line records `best=` so this can be tuned from data.
+    static let strangerMargin: Float = 0.18
+
+    /// - Parameters:
+    ///   - matched: whether `FaceRecognitionPipeline.bestMatch` accepted it.
+    ///   - bestSimilarity: the highest similarity to any enrolled sample, or
+    ///     nil when the face couldn't be recognized at all (too small, blurred).
+    static func classify(matched: Bool, bestSimilarity: Float?, matchThreshold: Float) -> Self {
+        if matched { return .me }
+        guard let bestSimilarity else { return .maybeMe }
+        return bestSimilarity < matchThreshold - strangerMargin ? .stranger : .maybeMe
+    }
+}
+
+/// Folds a check's frame verdicts into one answer for "Only me" mode: any
+/// "maybe me" wins over strangers, so the Mac only locks when every face
+/// seen was clearly someone else.
+nonisolated enum OnlyMeCheckSummary {
+    static func result(sawStranger: Bool, sawMaybeMe: Bool) -> PresenceCheckResult {
+        if sawMaybeMe { return .uncertain }
+        return sawStranger ? .someoneElse : .nobody
     }
 }
 

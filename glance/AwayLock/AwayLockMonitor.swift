@@ -83,7 +83,8 @@ final class AwayLockMonitor {
         lastCheckAt = checkStartedAt
         let mode = settings.awayLockPresenceMode
         let result = await probe.check(mode: mode)
-        AwayLockLog.logger.info("check: idle=\(Int(idle))s mode=\(mode.rawValue, privacy: .public) result=\(result.logName, privacy: .public)")
+        let best = probe.lastBestSimilarity.map { String(format: "%.3f", $0) } ?? "none"
+        AwayLockLog.logger.info("check: idle=\(Int(idle))s mode=\(mode.rawValue, privacy: .public) result=\(result.logName, privacy: .public) best=\(best, privacy: .public) threshold=\(GlanceSettings.shared.matchThreshold, privacy: .public)")
         guard result.meansAway else { return }
 
         await runCountdownThenLock(reason: result, inputWatchStartedAt: checkStartedAt)
