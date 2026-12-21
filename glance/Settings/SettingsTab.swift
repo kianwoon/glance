@@ -16,6 +16,8 @@ enum SettingsSection: String, CaseIterable, Hashable {
 
 enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
     case general
+    case appearance
+    case awayLock
     case yourFace
     case password
     case camera
@@ -28,6 +30,8 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self {
         case .general: return "General"
+        case .appearance: return "Appearance"
+        case .awayLock: return "Away Lock"
         case .yourFace: return "Your Face"
         case .password: return "Password"
         case .camera: return "Camera"
@@ -44,6 +48,8 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
     var icon: SettingsTabIcon {
         switch self {
         case .general: return .system("gearshape.fill")
+        case .appearance: return .system("wand.and.sparkles")
+        case .awayLock: return .system("figure.walk.departure")
         case .yourFace: return .asset("YourFaceIcon")
         case .password: return .system("lock.fill")
         case .camera: return .system("video.fill")
@@ -77,6 +83,8 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
     var badgeGradientColors: [Color] {
         switch self {
         case .general: return GlanceTheme.badgeGeneral
+        case .appearance: return GlanceTheme.badgeAppearance
+        case .awayLock: return GlanceTheme.badgeAwayLock
         case .yourFace: return GlanceTheme.badgeYourFace
         case .password: return GlanceTheme.badgePassword
         case .camera: return GlanceTheme.badgeCamera
@@ -90,7 +98,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
     /// matching the Figma design's ungrouped "General" row at the top.
     var section: SettingsSection? {
         switch self {
-        case .general: return nil
+        case .general, .appearance, .awayLock: return nil
         case .yourFace, .password, .camera, .recognition: return .authentication
         case .about: return .glance
         case .debugFaceLab: return .debug

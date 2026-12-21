@@ -222,6 +222,10 @@ struct SettingsWindowView: View {
             switch selection {
             case .general:
                 GeneralSettingsPage(coordinator: environment.faceUnlockCoordinator)
+            case .appearance:
+                AppearanceSettingsPage()
+            case .awayLock:
+                AwayLockSettingsPage()
             case .yourFace:
                 YourFaceSettingsPage(environment: environment)
             case .password:

@@ -41,6 +41,10 @@ enum GlanceTheme {
                                 Color(red: 0x15 / 255, green: 0xAB / 255, blue: 0x71 / 255)] // bottom: green
     static let badgeRecognition = [Color(red: 0x83 / 255, green: 0x74 / 255, blue: 0xE6 / 255), // top: light purple
                                     Color(red: 0x55 / 255, green: 0x3F / 255, blue: 0xB5 / 255)] // bottom: purple
+    static let badgeAppearance = [Color(red: 0xFF / 255, green: 0x7A / 255, blue: 0xB8 / 255), // top: light pink
+                                  Color(red: 0xD9 / 255, green: 0x2E / 255, blue: 0x7F / 255)] // bottom: pink
+    static let badgeAwayLock = [Color(red: 0xFF / 255, green: 0xB3 / 255, blue: 0x40 / 255), // top: light orange
+                                Color(red: 0xE0 / 255, green: 0x74 / 255, blue: 0x0B / 255)] // bottom: orange
 
     enum Font {
         /// Scaled up from a literal Figma-frame halving so content reads

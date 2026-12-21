@@ -53,8 +53,7 @@ enum AwayLockSelfTest {
         print("3. Settings values")
         check(AwayLockIdleInterval.allCases.map(\.rawValue) == [2, 5, 10], "idle choices are 2 / 5 / 10 minutes")
         check(AwayLockIdleInterval.fiveMinutes.duration == 300, "5 minutes = 300 s")
-        check(AwayLockIdleInterval.from(sliderIndex: 2) == .tenMinutes, "slider stop 3 → 10 minutes")
-        check(AwayLockPresenceMode.from(sliderIndex: 1) == .onlyMe, "slider stop 2 → Only me")
+        check(AwayLockPresenceMode.allCases.map(\.title) == ["Any face", "Only me"], "presence choices are Any face / Only me")
         check(PresenceCheckResult.nobody.meansAway && PresenceCheckResult.someoneElse.meansAway, "nobody / someone else → lock")
         check(!PresenceCheckResult.present.meansAway && !PresenceCheckResult.unavailable.meansAway,
               "present / camera unavailable → never lock")

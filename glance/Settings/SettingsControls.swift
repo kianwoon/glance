@@ -381,6 +381,30 @@ struct SettingsSteppedSliderRowContent: View {
     }
 }
 
+/// A standard-height row with a segmented picker on the trailing edge — for
+/// a short, fixed set of named choices (two or three), where a stepped
+/// slider would spend a second line of height on something one click picks.
+struct SettingsSegmentedRowContent<Option: Hashable & Identifiable>: View {
+    let title: String
+    let options: [Option]
+    @Binding var selection: Option
+    let label: (Option) -> String
+
+    var body: some View {
+        SettingsRowContent(title: title) {
+            Picker("", selection: $selection) {
+                ForEach(options) { option in
+                    Text(label(option)).tag(option)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .fixedSize()
+        }
+    }
+}
+
 /// A destructive button that only fires after being held down continuously,
 /// filling with red left-to-right as confirmation of progress.
 ///

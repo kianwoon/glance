@@ -27,13 +27,6 @@ nonisolated enum AwayLockIdleInterval: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var title: String { "\(rawValue) min" }
     var duration: TimeInterval { TimeInterval(rawValue) * 60 }
-
-    var sliderIndex: Double { Double(Self.allCases.firstIndex(of: self) ?? 0) }
-
-    static func from(sliderIndex: Double) -> Self {
-        let clamped = Int(sliderIndex.rounded())
-        return allCases.indices.contains(clamped) ? allCases[clamped] : .fiveMinutes
-    }
 }
 
 /// Who keeps the Mac unlocked during a presence check.
@@ -53,13 +46,6 @@ nonisolated enum AwayLockPresenceMode: String, CaseIterable, Identifiable {
         case .anyFace: return "Any face"
         case .onlyMe: return "Only me"
         }
-    }
-
-    var sliderIndex: Double { Double(Self.allCases.firstIndex(of: self) ?? 0) }
-
-    static func from(sliderIndex: Double) -> Self {
-        let clamped = Int(sliderIndex.rounded())
-        return allCases.indices.contains(clamped) ? allCases[clamped] : .anyFace
     }
 }
 
