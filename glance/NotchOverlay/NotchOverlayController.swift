@@ -20,6 +20,7 @@
 //
 
 import AppKit
+import AVFoundation
 import SwiftUI
 import Observation
 
@@ -97,6 +98,34 @@ final class NotchOverlayController {
     /// `finish(success:)` is guaranteed to resolve under the same style the
     /// cycle started with.
     private(set) var activeUnlockStyle: UnlockAnimationStyle = .original
+
+    // MARK: Scan assist (live preview + distance hints)
+    //
+    // Kept apart from `phase` on purpose: the scan loop and the scanning
+    // timeout are both keyed on `phase == .scanning`, so the preview and the
+    // hints ride alongside it instead of adding phases of their own. Only
+    // the armed lock-screen flow sets these — one-shot `present()` callers
+    // (Face Lab, the Settings preview) have no camera and keep the still.
+
+    /// The running capture session to show inside the marker box while
+    /// scanning, or nil to show the still image.
+    private(set) var liveCameraSession: AVCaptureSession?
+    /// Width / height of the frames being analyzed — the preview's target
+    /// ring needs it to turn "fraction of frame width" into points.
+    private(set) var liveFrameAspect: CGFloat?
+    /// The hint currently on screen. Only assigned when it changes, so the
+    /// overlay re-renders on hint changes rather than on every frame.
+    private(set) var scanGuidance: ScanGuidance?
+    /// How long a reading must hold before its hint appears or clears.
+    private let guidanceSettleInterval: TimeInterval = 0.8
+    @ObservationIgnored private lazy var guidanceTracker = ScanGuidanceTracker(settleInterval: guidanceSettleInterval)
+
+    /// Minimal style only: a distance problem grows the panel to the full
+    /// scan footprint so the live preview and its hint have room, and it
+    /// shrinks back once the problem clears.
+    var isMinimalExpandedForGuidance: Bool {
+        activeUnlockStyle == .minimal && phase == .scanning && (scanGuidance?.isDistanceProblem ?? false)
+    }
 
     /// What a hover-driven activation should do — set by `arm()` (persists
     /// across scan cycles) or by one-shot `present(onRetry:)` (single use).
@@ -195,6 +224,7 @@ final class NotchOverlayController {
         // Lock/wake events fire this constantly; they must never tear down a
         // setup flow that's mid-way through (its camera keeps running).
         guard phase != .onboarding else { return }
+        clearScanAssist()
         // Undocked *before* the guard below: when a success collapse is
         // already in flight this is the only thing that runs, and it's what
         // turns that collapse into a full slide-off-screen exit rather than a
@@ -228,11 +258,13 @@ final class NotchOverlayController {
     /// back to closed after `scanTimeoutDuration` if nothing resolves it —
     /// silently, no failure animation, since "no face seen" isn't a wrong
     /// answer, just no answer.
-    func beginScanning() {
+    func beginScanning(liveCameraSession: AVCaptureSession? = nil) {
         resolveTask?.cancel(); resolveTask = nil
         scanTimeoutTask?.cancel()
         geometry = windowController.currentGeometry
         activeUnlockStyle = GlanceSettings.shared.effectiveUnlockAnimationStyle
+        clearScanAssist()
+        self.liveCameraSession = liveCameraSession
         content = .scan(.idle)
         phase = .scanning
         updateInteractivity()
@@ -242,6 +274,28 @@ final class NotchOverlayController {
             guard let self, !Task.isCancelled, self.phase == .scanning else { return }
             await self.collapse()
         }
+    }
+
+    /// Feeds one analyzed frame from the scan loop. Updates the displayed
+    /// hint only once a reading has held for `guidanceSettleInterval`.
+    func recordScanReading(_ reading: ScanFrameReading, frameSize: CGSize) {
+        guard phase == .scanning else { return }
+        if frameSize.height > 0 {
+            let aspect = frameSize.width / frameSize.height
+            if aspect != liveFrameAspect { liveFrameAspect = aspect }
+        }
+        if guidanceTracker.observe(reading, at: Date()) {
+            scanGuidance = guidanceTracker.displayed
+        }
+    }
+
+    /// Drops the live preview and any hint. Called wherever a scan ends or
+    /// the panel is handed to something else.
+    private func clearScanAssist() {
+        liveCameraSession = nil
+        liveFrameAspect = nil
+        if scanGuidance != nil { scanGuidance = nil }
+        guidanceTracker = ScanGuidanceTracker(settleInterval: guidanceSettleInterval)
     }
 
     // MARK: - Window priming (first show only)
@@ -295,6 +349,7 @@ final class NotchOverlayController {
         scanTimeoutTask?.cancel(); scanTimeoutTask = nil
         geometry = windowController.currentGeometry
         activeUnlockStyle = styleOverride ?? GlanceSettings.shared.effectiveUnlockAnimationStyle
+        clearScanAssist()
         primeWindowIfNeeded { [weak self] in
             guard let self else { return }
             content = .scan(.idle)
@@ -321,6 +376,7 @@ final class NotchOverlayController {
         resolveTask?.cancel(); resolveTask = nil
         scanTimeoutTask?.cancel(); scanTimeoutTask = nil
         geometry = windowController.currentGeometry
+        clearScanAssist()
         primeWindowIfNeeded { [weak self] in
             guard let self else { return }
             content = .onboarding(controller)
@@ -361,6 +417,7 @@ final class NotchOverlayController {
         guard phase != .onboarding else { return }
         resolveTask?.cancel()
         scanTimeoutTask?.cancel()
+        clearScanAssist()
 
         // Unlock Animation → None just skips the success/failure video
         // — the phase (and hence the failure hover-to-retry behavior) is
@@ -403,6 +460,7 @@ final class NotchOverlayController {
                 // style. The armed path doesn't need to: `onActivate()`
                 // routes through `beginScanning()`, which captures.
                 activeUnlockStyle = GlanceSettings.shared.effectiveUnlockAnimationStyle
+                clearScanAssist()
                 content = .scan(.idle)
                 phase = .scanning
                 updateInteractivity()
@@ -419,6 +477,7 @@ final class NotchOverlayController {
     func collapse() async {
         guard phase != .closed, phase != .collapsing else { return }
         phase = .collapsing
+        clearScanAssist()
         updateInteractivity()
         try? await Task.sleep(for: collapseAnimationDuration)
         guard phase == .collapsing else { return }
@@ -442,6 +501,7 @@ final class NotchOverlayController {
         guard phase != .success, phase != .collapsing, phase != .onboarding else { return }
         resolveTask?.cancel(); resolveTask = nil
         scanTimeoutTask?.cancel(); scanTimeoutTask = nil
+        clearScanAssist()
         phase = .closed
         content = .scan(.idle)
         isPillDocked = false

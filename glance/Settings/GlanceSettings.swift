@@ -120,6 +120,7 @@ final class GlanceSettings {
         static let minimumFaceWidth = "GlanceSettings.minimumFaceWidth"
         static let unlockAnimationStyle = "GlanceSettings.unlockAnimationStyle"
         static let showUnlockAnimation = "GlanceSettings.showUnlockAnimation"
+        static let showCameraPreview = "GlanceSettings.showCameraPreview"
         /// Legacy bool key — read once during migration, then ignored.
         static let playUnlockAnimation = "GlanceSettings.playUnlockAnimation"
         static let unlockTriggers = "GlanceSettings.unlockTriggers"
@@ -181,6 +182,12 @@ final class GlanceSettings {
     }
     var showUnlockAnimation: Bool {
         didSet { defaults.set(showUnlockAnimation, forKey: Key.showUnlockAnimation) }
+    }
+    /// Whether the lock-screen scan shows the live camera feed inside the
+    /// marker box (with distance hints) instead of the still face glyph.
+    /// Anyone at the locked Mac can see it, hence the switch.
+    var showCameraPreview: Bool {
+        didSet { defaults.set(showCameraPreview, forKey: Key.showCameraPreview) }
     }
 
     /// What the overlay should actually render — the pick, or `.none` when
@@ -344,6 +351,7 @@ final class GlanceSettings {
         unlockAnimationStyle = storedStyle == .none ? .original : storedStyle
         showUnlockAnimation = defaults.object(forKey: Key.showUnlockAnimation) as? Bool
             ?? (storedStyle != .none)
+        showCameraPreview = defaults.object(forKey: Key.showCameraPreview) as? Bool ?? true
 
         // On wake and on lock, not on space, by default. `.onSpace` needs
         // the Input Monitoring permission (see `UnlockTrigger.onSpace`'s

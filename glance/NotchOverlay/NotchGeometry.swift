@@ -98,6 +98,12 @@ struct NotchGeometry {
     static let pillContentPaddingTrailing: CGFloat = 32
     static let pillContentPaddingBottom: CGFloat = 32
 
+    /// Where the scan's distance hint sits inside the bottom content padding
+    /// (both styles) — low enough to clear the marker box, inset enough to
+    /// clear the panel's rounded bottom corners.
+    static let scanHintBottomInset: CGFloat = 9
+    static let scanHintHorizontalInset: CGFloat = 24
+
     // MARK: - Panel open/close springs — EDIT HERE
     //
     // Shared by both styles for the size/radius motion (the pill's slide has

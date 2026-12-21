@@ -483,7 +483,11 @@ final class FaceUnlockCoordinator {
 
         let showsUI = self.showsUI
         if showsUI {
-            NotchOverlayController.shared.beginScanning()
+            // The live preview shares this cycle's capture session — no
+            // second camera stream. Off in Settings → nil → the still image.
+            NotchOverlayController.shared.beginScanning(
+                liveCameraSession: GlanceSettings.shared.showCameraPreview ? camera.session : nil
+            )
         }
         statusMessage = "Looking for your face…"
 
@@ -684,6 +688,12 @@ final class FaceUnlockCoordinator {
         /// window a spurious zero-motion sample, corrupting the very signal
         /// this exists to measure.
         var lastProcessedFrameID: UInt64?
+        /// Explains the window's outcome in the log — see `ScanStats`.
+        var stats = ScanStats()
+        defer {
+            let summary = stats.summary(minimumFaceWidth: FaceRecognitionPipeline.minimumProminentFaceWidth)
+            Self.log.info("scanStats: \(summary, privacy: .public)")
+        }
 
         while Date() < deadline, !Task.isCancelled,
               !requireOverlayScanning || NotchOverlayController.shared.phase == .scanning {
@@ -710,13 +720,33 @@ final class FaceUnlockCoordinator {
 
             let pipeline = self.pipeline
             let previousBoundingBox = lastFaceBoundingBox
-            let outcome = await Task.detached(priority: .userInitiated) { () -> (FaceRecognitionResult, LivenessFrame)? in
-                guard let result = try? pipeline.recognize(in: frame.image, preferNear: previousBoundingBox) else { return nil }
+            // Same work as `pipeline.recognize(in:preferNear:)` — one
+            // detection pass, the dominant-face filter, then align+embed —
+            // split open so the frame can also be classified (too far, too
+            // close, …) without running Vision twice.
+            let (reading, outcome) = await Task.detached(priority: .userInitiated) { () -> (ScanFrameReading, (FaceRecognitionResult, LivenessFrame)?) in
+                let faces = (try? FaceDetector.detectFaces(in: frame.image)) ?? []
+                let selected = FaceRecognitionPipeline.selectDominantFace(in: faces, preferNear: previousBoundingBox)
+                let reading = ScanFrameReading(faces: faces, selected: selected)
+                guard let selected, let result = try? pipeline.recognize(selected, in: frame.image) else {
+                    return (reading, nil)
+                }
                 let faceCrop = CameraManager.renderCrop(from: frame, imageRect: result.face.boundingBox)
-                return (result, LivenessFeatureExtractor.extract(from: result, frame: frame.image, faceCrop: faceCrop))
+                return (reading, (result, LivenessFeatureExtractor.extract(from: result, frame: frame.image, faceCrop: faceCrop)))
             }.value
 
+            stats.record(reading)
+            if requireOverlayScanning {
+                NotchOverlayController.shared.recordScanReading(
+                    reading,
+                    frameSize: CGSize(width: frame.image.width, height: frame.image.height)
+                )
+            }
+
             guard let (result, livenessFrame) = outcome else {
+                if reading == .usable || reading == .tooClose || reading == .offCenter {
+                    stats.recordRecognitionFailure()
+                }
                 consecutiveWrongFaceFrames = 0
                 lastFaceBoundingBox = nil
                 try? await Task.sleep(nanoseconds: 20_000_000)
@@ -748,6 +778,7 @@ final class FaceUnlockCoordinator {
             // the Your Face page stays enrolled but must not unlock the Mac.
             let scored = pipeline.score(result.embedding, against: FaceEnrollmentStore.shared.activeIdentities)
             let matched = pipeline.bestMatch(in: scored, threshold: matchThreshold)
+            stats.recordScore(scored.first?.centroidSimilarity, matched: matched != nil)
 
             if let matched {
                 consecutiveWrongFaceFrames = 0

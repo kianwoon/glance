@@ -135,6 +135,16 @@ struct GeneralSettingsPage: View {
                     selection: $settings.unlockAnimationStyle,
                     isEnabled: settings.showUnlockAnimation
                 )
+                SettingsGroupDivider()
+                SettingsRowContent(
+                    title: "Show camera while scanning",
+                    subtitle: "Your face inside the scan frame, with a hint if you're too close or too far.",
+                    info: "Shown on the lock screen, so anyone at your Mac while it's locked can see the camera view during a scan."
+                ) {
+                    GlanceToggle(isOn: $settings.showCameraPreview)
+                }
+                .opacity(settings.showUnlockAnimation ? 1 : 0.4)
+                .disabled(!settings.showUnlockAnimation)
             }
         }
     }

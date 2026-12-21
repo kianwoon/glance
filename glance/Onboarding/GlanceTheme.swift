@@ -27,6 +27,8 @@ enum GlanceTheme {
     static let placeholder = Color(red: 0x2F / 255, green: 0x2F / 255, blue: 0x2F / 255)
     static let statusGranted = Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)
     static let statusDenied = Color(red: 0xFF / 255, green: 0x45 / 255, blue: 0x3A / 255)
+    /// Something the user can fix right now (e.g. "move closer").
+    static let statusWarning = Color(red: 0xFF / 255, green: 0x9F / 255, blue: 0x0A / 255)
 
     //Badge colors
     static let badgeGeneral = [Color(red: 0x9C / 255, green: 0x9C / 255, blue: 0xA1 / 255), // top: light grey

@@ -117,6 +117,10 @@ struct NotchOverlayView: View {
     /// so this is specifically `.minimal` scan content.
     private var isMinimalScan: Bool {
         onboardingController == nil && controller.activeUnlockStyle == .minimal
+            // A distance problem needs the live preview and its hint, which
+            // only the full panel has room for — see
+            // `NotchOverlayController.isMinimalExpandedForGuidance`.
+            && !controller.isMinimalExpandedForGuidance
     }
 
     /// Scan-mode footprint for the active style — independently editable via
@@ -308,11 +312,39 @@ struct NotchOverlayView: View {
                 pulseOpacity: scanPulseOpacity
             )
         } else {
+            ZStack(alignment: .bottom) {
+                scanMedia
+                    .padding(.leading, scanContentPaddingLeading)
+                    .padding(.trailing, scanContentPaddingTrailing)
+                    .padding(.top, scanContentPaddingTop)
+                    .padding(.bottom, scanContentPaddingBottom)
+
+                // Sits in the bottom content padding, under the marker box.
+                if controller.phase == .scanning, let guidance = controller.scanGuidance {
+                    ScanGuidanceLabel(guidance: guidance)
+                        .padding(.horizontal, NotchGeometry.scanHintHorizontalInset)
+                        .padding(.bottom, NotchGeometry.scanHintBottomInset)
+                }
+            }
+            .animation(.easeInOut(duration: LiveScanMetrics.stateAnimationDuration), value: controller.scanGuidance)
+        }
+    }
+
+    /// The live camera inside the marker box while the armed flow scans
+    /// with a camera to show; otherwise the still / resolve videos, which
+    /// keep the breathing pulse (a pulsing live feed would just read as the
+    /// camera stuttering).
+    @ViewBuilder
+    private var scanMedia: some View {
+        if controller.phase == .scanning, let session = controller.liveCameraSession {
+            LiveScanPreviewView(
+                session: session,
+                guidance: controller.scanGuidance,
+                frameAspect: controller.liveFrameAspect,
+                minimumFaceWidth: CGFloat(FaceRecognitionPipeline.minimumProminentFaceWidth)
+            )
+        } else {
             ScanAnimationView(media: controller.media)
-                .padding(.leading, scanContentPaddingLeading)
-                .padding(.trailing, scanContentPaddingTrailing)
-                .padding(.top, scanContentPaddingTop)
-                .padding(.bottom, scanContentPaddingBottom)
                 .scaleEffect(scanPulseScale)
                 .opacity(scanPulseOpacity)
         }
@@ -356,6 +388,9 @@ struct NotchOverlayView: View {
         // moment a step navigates, so this doesn't compete with the
         // explicit choreography above.
         .animation(expansionAnimation(entering: true), value: onboardingController?.panelSize)
+        // Minimal style growing to the full panel for a distance hint (and
+        // back) — the same spring as any other resize of an open panel.
+        .animation(expansionAnimation(entering: true), value: controller.isMinimalExpandedForGuidance)
         .blur(radius: panelBlur)
         // Applied after the shadow so both travel together, and before
         // `.onHover` so the hover region tracks where the panel actually is.

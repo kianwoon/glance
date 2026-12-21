@@ -1,0 +1,14 @@
+/* Hints shown under the live camera preview while Face Unlock scans.
+   Keys are `ScanGuidance` case names (see ScanGuidance.swift). */
+
+/* No face anywhere in the camera frame. */
+"faceCamera" = "Look at the camera";
+
+/* A face is visible but smaller than the minimum face width setting. */
+"moveCloser" = "Move a little closer";
+
+/* The face runs off two opposite edges of the frame. */
+"moveBack" = "Move back a little";
+
+/* The face runs off one edge of the frame. */
+"centerFace" = "Center your face";
