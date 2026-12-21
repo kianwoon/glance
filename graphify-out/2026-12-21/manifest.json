@@ -96,15 +96,15 @@
     "semantic_hash": "f0326ff0c0602da880d399eb40ea1935"
   },
   "glance/FaceRecognitionPipeline.swift": {
-    "mtime": 1797848942.473278,
-    "seen": 1797849018.818526,
-    "ast_hash": "23fcb95ceac5111a0b242fb7558eec44",
+    "mtime": 1797849417.8554463,
+    "seen": 1797849442.048935,
+    "ast_hash": "9ead5a270a9eb566ae0e09bfd173a4fb",
     "semantic_hash": ""
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1797848829.813182,
-    "seen": 1797849018.818527,
-    "ast_hash": "deec497ecc35e1af94f8f4b8c9899b3a",
+    "mtime": 1797849374.5115178,
+    "seen": 1797849442.048936,
+    "ast_hash": "1e74127725f221140a3eb0e0e7c1623b",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchOverlayController.swift": {
-    "mtime": 1797848840.5183933,
-    "seen": 1797849018.818536,
-    "ast_hash": "b7fe398dab3739c2b4314ce30b604400",
+    "mtime": 1797849379.9022217,
+    "seen": 1797849442.0489469,
+    "ast_hash": "1f8d8e6e41f482074fa815d8dba57aa6",
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchOverlayView.swift": {
-    "mtime": 1797848868.263367,
-    "seen": 1797849018.818536,
-    "ast_hash": "3e8ba1fcc5aa24ddce77ae0ec2ebe4bc",
+    "mtime": 1797849381.3432868,
+    "seen": 1797849442.048948,
+    "ast_hash": "44dde997d17b8808ae2d0d36a4817319",
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchPanelStyle.swift": {
@@ -288,9 +288,9 @@
     "semantic_hash": "6e78becd5f496dd6a4ca5fe8187c1445"
   },
   "glance/Onboarding/OnboardingController.swift": {
-    "mtime": 1797848798.6435251,
-    "seen": 1797849018.818542,
-    "ast_hash": "d16ad8313a0d4c6440da042f83afcb5a",
+    "mtime": 1797849388.3614795,
+    "seen": 1797849442.048954,
+    "ast_hash": "e3767dbb82aa3264fb5c4d1e7f3f1095",
     "semantic_hash": ""
   },
   "glance/Onboarding/OnboardingControls.swift": {
@@ -342,9 +342,9 @@
     "semantic_hash": "ff6a2e1da361c4898666ff5ac6589fd1"
   },
   "glance/Settings/GlanceSettings.swift": {
-    "mtime": 1797848006.5886676,
-    "seen": 1797848155.66012,
-    "ast_hash": "75e9fc0da3399e423308df7ba3043b31",
+    "mtime": 1797849342.3911695,
+    "seen": 1797849442.04896,
+    "ast_hash": "f3d31da58cb3f91b5b94742f23f790b8",
     "semantic_hash": ""
   },
   "glance/Settings/Pages/AboutSettingsPage.swift": {
@@ -372,9 +372,9 @@
     "semantic_hash": "80fd10f5856cd2fa31189a95e702e56b"
   },
   "glance/Settings/Pages/RecognitionSettingsPage.swift": {
-    "mtime": 1796015667.361275,
-    "seen": 1797848155.6601222,
-    "ast_hash": "064d107bde8bebda9f578a5d1745a7e2",
+    "mtime": 1797849316.9745944,
+    "seen": 1797849442.048962,
+    "ast_hash": "a3e7cf4c8ba5249cd4bfeb2a75db08f8",
     "semantic_hash": ""
   },
   "glance/Settings/Pages/YourFaceSettingsPage.swift": {
@@ -594,15 +594,15 @@
     "semantic_hash": ""
   },
   "glance/NotchOverlay/LiveScanPreviewView.swift": {
-    "mtime": 1797848863.5102427,
-    "seen": 1797849018.818534,
-    "ast_hash": "f269f0eb587b6ebb12b56d3275fe1927",
+    "mtime": 1797849383.088842,
+    "seen": 1797849442.048945,
+    "ast_hash": "10f5e417c4a7effa9480f8e577c53673",
     "semantic_hash": ""
   },
   "glance/ScanGuidance.swift": {
-    "mtime": 1797847984.5688324,
-    "seen": 1797848155.660118,
-    "ast_hash": "7c936ed12b9dc341b195fe498c38d22d",
+    "mtime": 1797849368.996996,
+    "seen": 1797849442.048958,
+    "ast_hash": "d4e8ddc934bdaca0568edaadbe0ac7b3",
     "semantic_hash": ""
   },
   "glance/CameraFrame.swift": {

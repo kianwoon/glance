@@ -156,7 +156,18 @@ enum KeychainManager {
     /// but callers that must read at the lock screen (e.g. the encrypted
     /// password blob, whose confidentiality comes from an AES-GCM session
     /// key) can pass `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
+    ///
+    /// In the legacy login keychain an existing item is updated in place
+    /// rather than deleted and re-added: deleting needs the item's *owner*
+    /// entry, which names the exact build (cdhash) that created it, so a
+    /// later build gets `errSecInvalidOwnerEdit` (-25244). Reading and
+    /// updating only need the partition list, which accepts any build
+    /// signed by the same team. Probed 2026-12-21: a second team-signed
+    /// build could read and update (status 0) but not delete (-25244).
     nonisolated static func save(account: String, data: Data, accessControl: SecAccessControl? = nil, accessible: CFString = kSecAttrAccessibleWhenUnlockedThisDeviceOnly) throws {
+        if usesLegacyStoreOnly, updateExisting(account: account, data: data, accessControl: accessControl, accessible: accessible) {
+            return
+        }
         try deleteExisting(account: account)
 
         var addQuery: [String: Any] = [
@@ -195,6 +206,28 @@ enum KeychainManager {
             status = SecItemAdd(addQuery as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw KeychainError.osStatus(status) }
+    }
+
+    /// Replaces the data (and protection) of an existing legacy-keychain item.
+    /// Returns `false` when it didn't update — no item yet, or the update was
+    /// refused — so the caller falls back to delete-and-add, the behaviour
+    /// before in-place updates.
+    private nonisolated static func updateExisting(
+        account: String, data: Data, accessControl: SecAccessControl?, accessible: CFString
+    ) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecUseDataProtectionKeychain as String: false
+        ]
+        var attributes: [String: Any] = [kSecValueData as String: data]
+        if let accessControl {
+            attributes[kSecAttrAccessControl as String] = accessControl
+        } else {
+            attributes[kSecAttrAccessible as String] = accessible
+        }
+        return SecItemUpdate(query as CFDictionary, attributes as CFDictionary) == errSecSuccess
     }
 
     /// Deletes any existing item for `account`, matching on class+service+account

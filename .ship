@@ -1,8 +1,19 @@
 # ship config — see `ship --help`.
-# Matches how the installed app was produced: an unsigned Release build,
-# re-signed with the local "GlanceDev" identity (no entitlements) so macOS
-# keeps the Accessibility / Camera / Input Monitoring grants across installs.
-build = xcodebuild -project glance.xcodeproj -scheme glance -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build && codesign --force --deep --sign GlanceDev build/Build/Products/Release/glance.app
+# An unsigned Release build, re-signed with the "Apple Development" identity
+# of team VJD7EX8C85 (no entitlements).
+#
+# Why a team identity and not the self-signed "GlanceDev" one: the login
+# keychain's partition list trusts a caller by team ID when it has one, but
+# by exact build hash (cdhash) when it doesn't — so every GlanceDev build
+# hit the "glance wants to use your confidential information" dialog again.
+# The explicit designated requirement pins the team, not the certificate,
+# so Accessibility / Camera / Input Monitoring grants also survive a
+# certificate renewal. If the certificate below expires, replace the SHA-1
+# with the renewed one (`security find-identity -v -p codesigning`).
+# Two passes: --deep signs the nested Sparkle code with its own default
+# requirements; the second pass re-signs only the app with the team pin
+# (with --deep that pin would be stamped on Sparkle too and fail verify).
+build = xcodebuild -project glance.xcodeproj -scheme glance -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build && codesign --force --deep --sign B7842D5A5A531B59408E9157C4D3D5AE09766E5F build/Build/Products/Release/glance.app && codesign --force --sign B7842D5A5A531B59408E9157C4D3D5AE09766E5F -r='designated => identifier "com.jonathan.glance" and anchor apple generic and certificate leaf[subject.OU] = "VJD7EX8C85"' build/Build/Products/Release/glance.app
 artifact = build/Build/Products/Release/glance.app
 install = /Applications/glance.app
 verify = codesign --verify --deep --strict build/Build/Products/Release/glance.app
