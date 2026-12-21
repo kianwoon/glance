@@ -341,7 +341,7 @@ struct NotchOverlayView: View {
                 session: session,
                 guidance: controller.scanGuidance,
                 frameAspect: controller.liveFrameAspect,
-                minimumFaceWidth: CGFloat(FaceRecognitionPipeline.minimumProminentFaceWidth),
+                minimumFaceWidth: controller.liveMinimumFaceWidth ?? 0,
                 controller: controller
             )
         } else {

@@ -113,6 +113,9 @@ final class NotchOverlayController {
     /// Width / height of the frames being analyzed — the preview's target
     /// ring needs it to turn "fraction of frame width" into points.
     private(set) var liveFrameAspect: CGFloat?
+    /// The smallest face that counts, as a fraction of frame width — drawn
+    /// as the preview's target ring. Depends on the capture resolution.
+    private(set) var liveMinimumFaceWidth: CGFloat?
     /// The face the preview zooms toward, smoothed, in Vision's normalized
     /// bottom-left frame coordinates. Changes every few frames — only
     /// `LiveScanPreviewView` reads it, so only that view re-renders.
@@ -282,8 +285,9 @@ final class NotchOverlayController {
 
     /// Feeds one analyzed frame from the scan loop. Updates the displayed
     /// hint only once a reading has held for `guidanceSettleInterval`.
-    func recordScanReading(_ reading: ScanFrameReading, faceBox: CGRect?, frameSize: CGSize) {
+    func recordScanReading(_ reading: ScanFrameReading, faceBox: CGRect?, minimumFaceWidth: CGFloat, frameSize: CGSize) {
         guard phase == .scanning else { return }
+        if minimumFaceWidth != liveMinimumFaceWidth { liveMinimumFaceWidth = minimumFaceWidth }
         if frameSize.height > 0 {
             let aspect = frameSize.width / frameSize.height
             if aspect != liveFrameAspect { liveFrameAspect = aspect }
@@ -325,6 +329,7 @@ final class NotchOverlayController {
     private func clearScanAssist() {
         liveCameraSession = nil
         liveFrameAspect = nil
+        liveMinimumFaceWidth = nil
         liveFaceBox = nil
         if scanGuidance != nil { scanGuidance = nil }
         guidanceTracker = ScanGuidanceTracker(settleInterval: guidanceSettleInterval)

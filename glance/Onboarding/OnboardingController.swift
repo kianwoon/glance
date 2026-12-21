@@ -397,12 +397,15 @@ final class OnboardingController {
     /// yaw/pitch readout still run during this window; only capture is held
     /// back.
     private let initialCaptureDelay: Duration = .seconds(1.5)
-    /// Enrollment wants a closer face than unlock's bystander cutoff —
-    /// sitting back in a chair is still "prominent" enough to unlock, but
-    /// too far for a reliable template. Floor is still the shared
-    /// prominence width so a tighter Recognition setting can't be bypassed.
-    private var enrollmentMinimumFaceWidth: Float {
-        max(FaceRecognitionPipeline.minimumProminentFaceWidth, 0.2)
+    /// Enrollment uses the same cutoff as unlock. It used to demand a
+    /// closer face (at least 20% of frame width) because templates were
+    /// built from the 640px working frame, where a smaller face was too
+    /// blurry to trust. Faces are now sampled from the full-resolution
+    /// capture and the cutoff is in real pixels (`DetectionDistanceLevel`),
+    /// so a face far enough to unlock is sharp enough to enroll — and
+    /// enrolling from the seat you unlock from gives templates that match.
+    private func enrollmentMinimumFaceWidth(sourceWidth: CGFloat) -> Float {
+        Float(FaceRecognitionPipeline.minimumProminentWidthFraction(sourceWidth: sourceWidth))
     }
 
     // Pose-matching bands, in radians. Yaw's sign (left turn -> positive)
@@ -760,7 +763,7 @@ final class OnboardingController {
         defer { isProcessingFrame = false }
 
         let pipeline = self.pipeline
-        let minimumWidth = enrollmentMinimumFaceWidth
+        let minimumWidth = enrollmentMinimumFaceWidth(sourceWidth: cameraFrame.sourceSize.width)
         let image = cameraFrame.image
         let outcome = await Task.detached(priority: .userInitiated) {
             do {

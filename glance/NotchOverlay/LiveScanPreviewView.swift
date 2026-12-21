@@ -43,8 +43,9 @@ struct LiveScanPreviewView: View {
     let guidance: ScanGuidance?
     /// Width / height of the analyzed frames; nil until the first frame.
     let frameAspect: CGFloat?
-    /// `FaceRecognitionPipeline.minimumProminentFaceWidth` — a fraction of
-    /// frame width.
+    /// The smallest face that counts, as a fraction of frame width
+    /// (`FaceRecognitionPipeline.minimumProminentWidthFraction`); 0 hides
+    /// the ring.
     let minimumFaceWidth: CGFloat
     /// Read here, not by the parent, so the per-frame framing updates
     /// re-render only this view.

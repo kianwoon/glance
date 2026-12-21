@@ -48,9 +48,9 @@
     "semantic_hash": "5b268a5d28eed0c709464dfcf1d52ddc"
   },
   "glance/CameraManager.swift": {
-    "mtime": 1796015667.3525553,
-    "seen": 1797848155.660098,
-    "ast_hash": "a7e2c9679123f9571c9159edc78b6474",
+    "mtime": 1797848928.3971708,
+    "seen": 1797849018.8185222,
+    "ast_hash": "0e1fa5d537931b88d357a916d2514b03",
     "semantic_hash": ""
   },
   "glance/CameraPreviewView.swift": {
@@ -60,10 +60,10 @@
     "semantic_hash": "47ece5d993462dd7570724e27982c2ea"
   },
   "glance/FaceAligner.swift": {
-    "mtime": 1796015667.352739,
-    "seen": 1797848155.660099,
-    "ast_hash": "3c5da067f3f1367584429abd12c36a85",
-    "semantic_hash": "3c5da067f3f1367584429abd12c36a85"
+    "mtime": 1797848777.1464083,
+    "seen": 1797849018.818523,
+    "ast_hash": "93db6da2930dfdde343772fd87347bc8",
+    "semantic_hash": ""
   },
   "glance/FaceDetector.swift": {
     "mtime": 1796015667.352834,
@@ -84,9 +84,9 @@
     "semantic_hash": "87edeb16b452c1bdb4ca1504be1bf7be"
   },
   "glance/FaceLabController.swift": {
-    "mtime": 1796015667.3354285,
-    "seen": 1797848155.6601012,
-    "ast_hash": "3618c789d4fb7c2c22fecffdba1610eb",
+    "mtime": 1797848795.2394655,
+    "seen": 1797849018.8185248,
+    "ast_hash": "e06220eb79d313a6b677da0b82da4fc0",
     "semantic_hash": ""
   },
   "glance/FaceLabView.swift": {
@@ -96,15 +96,15 @@
     "semantic_hash": "f0326ff0c0602da880d399eb40ea1935"
   },
   "glance/FaceRecognitionPipeline.swift": {
-    "mtime": 1796015667.3361366,
-    "seen": 1797848155.660102,
-    "ast_hash": "ec8032f68e0cbf1c8a913d2698aed80d",
+    "mtime": 1797848942.473278,
+    "seen": 1797849018.818526,
+    "ast_hash": "23fcb95ceac5111a0b242fb7558eec44",
     "semantic_hash": ""
   },
   "glance/FaceUnlockCoordinator.swift": {
-    "mtime": 1797848046.2018638,
-    "seen": 1797848155.660102,
-    "ast_hash": "3d324ade0e265d5134a7065976d6bcbf",
+    "mtime": 1797848829.813182,
+    "seen": 1797849018.818527,
+    "ast_hash": "deec497ecc35e1af94f8f4b8c9899b3a",
     "semantic_hash": ""
   },
   "glance/KeychainManager.swift": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchOverlayController.swift": {
-    "mtime": 1797848042.5656855,
-    "seen": 1797848155.66011,
-    "ast_hash": "280953cb2035b5aa3f52a8fd9bc856a6",
+    "mtime": 1797848840.5183933,
+    "seen": 1797849018.818536,
+    "ast_hash": "b7fe398dab3739c2b4314ce30b604400",
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchOverlayView.swift": {
-    "mtime": 1797848098.938357,
-    "seen": 1797848155.6601112,
-    "ast_hash": "5072000ec0203165f1ad7e14571543f1",
+    "mtime": 1797848868.263367,
+    "seen": 1797849018.818536,
+    "ast_hash": "3e8ba1fcc5aa24ddce77ae0ec2ebe4bc",
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchPanelStyle.swift": {
@@ -288,9 +288,9 @@
     "semantic_hash": "6e78becd5f496dd6a4ca5fe8187c1445"
   },
   "glance/Onboarding/OnboardingController.swift": {
-    "mtime": 1796015667.3414373,
-    "seen": 1797848155.660116,
-    "ast_hash": "13427f24aa5d1026f962c862edbb7535",
+    "mtime": 1797848798.6435251,
+    "seen": 1797849018.818542,
+    "ast_hash": "d16ad8313a0d4c6440da042f83afcb5a",
     "semantic_hash": ""
   },
   "glance/Onboarding/OnboardingControls.swift": {
@@ -594,15 +594,27 @@
     "semantic_hash": ""
   },
   "glance/NotchOverlay/LiveScanPreviewView.swift": {
-    "mtime": 1797848079.4727864,
-    "seen": 1797848155.660108,
-    "ast_hash": "00555aca3572b1aa5d90e69fceda0dbe",
+    "mtime": 1797848863.5102427,
+    "seen": 1797849018.818534,
+    "ast_hash": "f269f0eb587b6ebb12b56d3275fe1927",
     "semantic_hash": ""
   },
   "glance/ScanGuidance.swift": {
     "mtime": 1797847984.5688324,
     "seen": 1797848155.660118,
     "ast_hash": "7c936ed12b9dc341b195fe498c38d22d",
+    "semantic_hash": ""
+  },
+  "glance/CameraFrame.swift": {
+    "mtime": 1797848941.1538327,
+    "seen": 1797849018.818521,
+    "ast_hash": "9d248bb7d9f97582b1a37871b5b33fdd",
+    "semantic_hash": ""
+  },
+  "tools/face_detail_selftest.swift": {
+    "mtime": 1797848999.3782232,
+    "seen": 1797849018.8185558,
+    "ast_hash": "821ef69790dbb3b79d25f5fa945745b3",
     "semantic_hash": ""
   }
 }

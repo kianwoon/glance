@@ -104,6 +104,47 @@ enum UnlockTrigger: String, CaseIterable, Identifiable {
     }
 }
 
+/// The "Detection distance" stops on the Recognition page: how big a face
+/// must be, in real camera pixels, to be recognized at all (smaller faces
+/// are treated as bystanders and get the "move closer" hint).
+///
+/// Measured in pixels of the native capture, not as a share of the frame,
+/// because recognition samples the face from the full-resolution frame
+/// (`CameraFrame.renderDetail`): what limits accuracy is how many real
+/// pixels cover the face. A 1080p camera therefore lets you sit further back
+/// than a 720p one at the same setting. Values are multiples of the 112px
+/// model input, so even "Far" gives the model twice the detail it reads.
+nonisolated enum DetectionDistanceLevel: Int, CaseIterable {
+    case close, standard, far
+
+    /// Minimum face width in native capture pixels.
+    var minimumFacePixels: CGFloat {
+        CGFloat(FaceAligner.outputSize) * modelInputMultiple
+    }
+
+    private var modelInputMultiple: CGFloat {
+        switch self {
+        case .close: return 4
+        case .standard: return 3
+        case .far: return 2
+        }
+    }
+
+    /// The fraction-of-frame-width value older builds stored for this stop,
+    /// used only to migrate a saved setting.
+    private var legacyFraction: Float {
+        switch self {
+        case .close: return 0.24
+        case .standard: return 0.2
+        case .far: return 0.17
+        }
+    }
+
+    static func nearest(toLegacyFraction fraction: Float) -> Self {
+        allCases.min { abs($0.legacyFraction - fraction) < abs($1.legacyFraction - fraction) } ?? .standard
+    }
+}
+
 @Observable
 @MainActor
 final class GlanceSettings {
@@ -117,7 +158,10 @@ final class GlanceSettings {
         static let matchThreshold = "GlanceSettings.matchThreshold"
         static let livenessChecksEnabled = "GlanceSettings.livenessChecksEnabled"
         static let livenessMode = "GlanceSettings.livenessMode"
+        /// Legacy fraction-of-frame key — read once to migrate into
+        /// `detectionDistance`, then ignored.
         static let minimumFaceWidth = "GlanceSettings.minimumFaceWidth"
+        static let detectionDistance = "GlanceSettings.detectionDistance"
         static let unlockAnimationStyle = "GlanceSettings.unlockAnimationStyle"
         static let showUnlockAnimation = "GlanceSettings.showUnlockAnimation"
         static let showCameraPreview = "GlanceSettings.showCameraPreview"
@@ -162,14 +206,15 @@ final class GlanceSettings {
     var livenessMode: LivenessMode {
         didSet { defaults.set(livenessMode.rawValue, forKey: Key.livenessMode) }
     }
-    /// Mirrored into `FaceRecognitionPipeline.minimumProminentFaceWidth`
-    /// (a `nonisolated(unsafe) static var`) on every change, since that
-    /// value is read from a background-thread `nonisolated` context that
-    /// can't synchronously touch this MainActor-isolated class.
-    var minimumFaceWidth: Float {
+    /// How far away a face may be and still be recognized — see
+    /// `DetectionDistanceLevel`. Mirrored into `FaceRecognitionPipeline
+    /// .minimumProminentFacePixels` (lock-backed) on every change, since
+    /// that value is read from background recognition tasks that can't
+    /// synchronously touch this MainActor-isolated class.
+    var detectionDistance: DetectionDistanceLevel {
         didSet {
-            defaults.set(minimumFaceWidth, forKey: Key.minimumFaceWidth)
-            FaceRecognitionPipeline.minimumProminentFaceWidth = minimumFaceWidth
+            defaults.set(detectionDistance.rawValue, forKey: Key.detectionDistance)
+            FaceRecognitionPipeline.minimumProminentFacePixels = detectionDistance.minimumFacePixels
         }
     }
     /// The *remembered* choice — only ever `.minimal` or `.original`.
@@ -329,9 +374,13 @@ final class GlanceSettings {
         // trigger a confirm cue.
         livenessMode = defaults.string(forKey: Key.livenessMode)
             .flatMap(LivenessMode.init(rawValue:)) ?? .heavy
-        // Matches `DetectionDistanceLevel.standard` ("Default" on the
-        // Recognition page) — see RecognitionSettingsPage.swift.
-        minimumFaceWidth = defaults.object(forKey: Key.minimumFaceWidth) as? Float ?? 0.21
+        // Older builds stored a fraction of frame width; keep whichever
+        // stop it was nearest so "Far" stays "Far" across the update.
+        detectionDistance = defaults.object(forKey: Key.detectionDistance)
+            .flatMap { $0 as? Int }
+            .flatMap(DetectionDistanceLevel.init(rawValue:))
+            ?? (defaults.object(forKey: Key.minimumFaceWidth) as? Float).map(DetectionDistanceLevel.nearest(toLegacyFraction:))
+            ?? .standard
 
         // Resolve the stored style first, `.none` included, then split it
         // into the pick + the on/off flag the UI now works in.
@@ -395,8 +444,8 @@ final class GlanceSettings {
             .flatMap(OnboardingStep.init(rawValue:))
 
         // Push the persisted value into the nonisolated mirror immediately —
-        // otherwise FaceRecognitionPipeline would keep using its own 0.18
+        // otherwise FaceRecognitionPipeline would keep using its own
         // default until the user first touches the Recognition page's slider.
-        FaceRecognitionPipeline.minimumProminentFaceWidth = minimumFaceWidth
+        FaceRecognitionPipeline.minimumProminentFacePixels = detectionDistance.minimumFacePixels
     }
 }

@@ -80,7 +80,7 @@ final class FaceRecognitionPipeline {
     ///   it entirely.
     nonisolated func recognize(in frame: CGImage, preferNear previousBoundingBox: CGRect? = nil) throws -> FaceRecognitionResult {
         let faces = try FaceDetector.detectFaces(in: frame)
-        guard let face = Self.selectDominantFace(in: faces, preferNear: previousBoundingBox) else {
+        guard let face = Self.selectDominantFace(in: faces, preferNear: previousBoundingBox, sourceWidth: CGFloat(frame.width)) else {
             throw FaceRecognitionPipelineError.noFaceDetected
         }
         return try recognize(face, in: frame)
@@ -90,7 +90,7 @@ final class FaceRecognitionPipeline {
     /// working image, samples the face at full resolution.
     nonisolated func recognize(in frame: CameraFrame, preferNear previousBoundingBox: CGRect? = nil) throws -> FaceRecognitionResult {
         let faces = try FaceDetector.detectFaces(in: frame.image)
-        guard let face = Self.selectDominantFace(in: faces, preferNear: previousBoundingBox) else {
+        guard let face = Self.selectDominantFace(in: faces, preferNear: previousBoundingBox, sourceWidth: frame.sourceSize.width) else {
             throw FaceRecognitionPipelineError.noFaceDetected
         }
         return try recognize(face, in: frame)
@@ -154,28 +154,32 @@ final class FaceRecognitionPipeline {
         faces.max { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }
     }
 
-    /// Below this fraction of frame width, a detected face is treated as a
-    /// bystander or background person rather than a candidate to recognize
-    /// — shared with the "move closer" prompt onboarding shows during
-    /// enrollment (`OnboardingController.isTooFar`), so both agree on what
-    /// counts as close enough to matter.
+    /// Narrower than this many native capture pixels, a detected face is
+    /// treated as a bystander or background person rather than a candidate
+    /// to recognize — shared with the "move closer" prompts (unlock's hint
+    /// and onboarding's `OnboardingController.isTooFar`), so all agree on
+    /// what counts as close enough. See `DetectionDistanceLevel`.
     ///
     /// User-tunable from the Recognition settings page (`GlanceSettings
-    /// .minimumFaceWidth`), which writes through to this on every change and
-    /// seeds it from the persisted value at launch. `nonisolated(unsafe) var`
-    /// rather than routing through GlanceSettings directly, because this is
-    /// read from `selectDominantFace` — a `nonisolated static func` called
-    /// from a background `Task.detached` — which can't synchronously touch
-    /// GlanceSettings' MainActor-isolated storage. Backed by an unfair lock so
-    /// the main-thread writes and detached-task reads don't race.
-    nonisolated static var minimumProminentFaceWidth: Float {
-        get { minimumProminentFaceWidthStorage.withLock { $0 } }
-        set { minimumProminentFaceWidthStorage.withLock { $0 = newValue } }
+    /// .detectionDistance`), which writes through to this on every change
+    /// and seeds it at launch. A lock-backed static rather than a read of
+    /// GlanceSettings, because `selectDominantFace` runs in background
+    /// `Task.detached` work that can't touch MainActor storage.
+    nonisolated static var minimumProminentFacePixels: CGFloat {
+        get { minimumProminentFacePixelsStorage.withLock { $0 } }
+        set { minimumProminentFacePixelsStorage.withLock { $0 = newValue } }
     }
 
-    private nonisolated static let defaultMinimumProminentFaceWidth: Float = 0.18
-    private nonisolated static let minimumProminentFaceWidthStorage =
-        OSAllocatedUnfairLock<Float>(initialState: defaultMinimumProminentFaceWidth)
+    private nonisolated static let minimumProminentFacePixelsStorage =
+        OSAllocatedUnfairLock<CGFloat>(initialState: DetectionDistanceLevel.standard.minimumFacePixels)
+
+    /// `minimumProminentFacePixels` as a fraction of frame width, for a
+    /// capture `sourceWidth` pixels wide — the unit Vision's normalized
+    /// boxes are in.
+    nonisolated static func minimumProminentWidthFraction(sourceWidth: CGFloat) -> CGFloat {
+        guard sourceWidth > 0 else { return 1 }
+        return min(minimumProminentFacePixels / sourceWidth, 1)
+    }
 
     /// How far (in normalized 0...1 frame coordinates) a face's center may
     /// drift from the previously-selected face and still count as "the same
@@ -188,7 +192,7 @@ final class FaceRecognitionPipeline {
     /// when more than one face is in frame:
     ///
     ///   1. A minimum-prominence filter excludes faces smaller than
-    ///      `minimumProminentFaceWidth` outright — someone standing well
+    ///      `minimumProminentFacePixels` outright — someone standing well
     ///      behind the primary user is never even a candidate, regardless
     ///      of what else is happening in the frame.
     ///   2. Among the remaining candidates, if `previousBoundingBox` is
@@ -206,8 +210,14 @@ final class FaceRecognitionPipeline {
     /// Falls back to largest-by-area when there's no previous face to
     /// anchor to (first frame of a scan) or nothing left is close enough to
     /// it anymore (that face left the frame).
-    nonisolated static func selectDominantFace(in faces: [DetectedFace], preferNear previousBoundingBox: CGRect? = nil) -> DetectedFace? {
-        let candidates = faces.filter { $0.normalizedBoundingBox.width >= CGFloat(minimumProminentFaceWidth) }
+    ///
+    /// `sourceWidth` is the native capture width in pixels — what the
+    /// prominence cutoff (`minimumProminentFacePixels`) is measured in.
+    nonisolated static func selectDominantFace(
+        in faces: [DetectedFace], preferNear previousBoundingBox: CGRect? = nil, sourceWidth: CGFloat
+    ) -> DetectedFace? {
+        let minimumWidth = minimumProminentWidthFraction(sourceWidth: sourceWidth)
+        let candidates = faces.filter { $0.normalizedBoundingBox.width >= minimumWidth }
         guard !candidates.isEmpty else { return nil }
 
         if let previous = previousBoundingBox {

@@ -149,9 +149,13 @@ nonisolated struct ScanStats {
     private(set) var bestScore: Float?
     /// Widest face seen on frames where every face was below the cutoff.
     private(set) var widestTooFar: CGFloat?
+    /// The cutoff itself, as a fraction of frame width (it depends on the
+    /// capture resolution — see `DetectionDistanceLevel`).
+    private(set) var minimumWidth: CGFloat?
 
-    mutating func record(_ reading: ScanFrameReading) {
+    mutating func record(_ reading: ScanFrameReading, minimumWidth: CGFloat) {
         frames += 1
+        self.minimumWidth = minimumWidth
         switch reading {
         case .noFace: noFace += 1
         case .tooFar(let width):
@@ -170,10 +174,11 @@ nonisolated struct ScanStats {
         if didMatch { matched += 1 } else { belowThreshold += 1 }
     }
 
-    func summary(minimumFaceWidth: Float) -> String {
+    var summary: String {
         let best = bestScore.map { String(format: "%.3f", $0) } ?? "none"
         let widest = widestTooFar.map { String(format: "%.3f", $0) } ?? "none"
-        return "frames=\(frames) noFace=\(noFace) tooFar=\(tooFar) (widest=\(widest) min=\(String(format: "%.3f", minimumFaceWidth))) "
+        let minimum = minimumWidth.map { String(format: "%.3f", $0) } ?? "none"
+        return "frames=\(frames) noFace=\(noFace) tooFar=\(tooFar) (widest=\(widest) min=\(minimum)) "
             + "tooClose=\(tooClose) offCenter=\(offCenter) usable=\(usable) recognitionFailed=\(recognitionFailed) "
             + "belowThreshold=\(belowThreshold) matched=\(matched) bestScore=\(best)"
     }

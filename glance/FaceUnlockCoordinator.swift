@@ -691,7 +691,7 @@ final class FaceUnlockCoordinator {
         /// Explains the window's outcome in the log — see `ScanStats`.
         var stats = ScanStats()
         defer {
-            let summary = stats.summary(minimumFaceWidth: FaceRecognitionPipeline.minimumProminentFaceWidth)
+            let summary = stats.summary
             Self.log.info("scanStats: \(summary, privacy: .public)")
         }
 
@@ -726,7 +726,9 @@ final class FaceUnlockCoordinator {
             // close, …) without running Vision twice.
             let (reading, framingBox, outcome) = await Task.detached(priority: .userInitiated) { () -> (ScanFrameReading, CGRect?, (FaceRecognitionResult, LivenessFrame)?) in
                 let faces = (try? FaceDetector.detectFaces(in: frame.image)) ?? []
-                let selected = FaceRecognitionPipeline.selectDominantFace(in: faces, preferNear: previousBoundingBox)
+                let selected = FaceRecognitionPipeline.selectDominantFace(
+                    in: faces, preferNear: previousBoundingBox, sourceWidth: frame.sourceSize.width
+                )
                 let reading = ScanFrameReading(faces: faces, selected: selected)
                 // What the preview frames: the face being recognized, or —
                 // when every face is too small to count — the biggest one,
@@ -739,11 +741,13 @@ final class FaceUnlockCoordinator {
                 return (reading, framingBox, (result, LivenessFeatureExtractor.extract(from: result, frame: frame.image, faceCrop: faceCrop)))
             }.value
 
-            stats.record(reading)
+            let minimumWidth = FaceRecognitionPipeline.minimumProminentWidthFraction(sourceWidth: frame.sourceSize.width)
+            stats.record(reading, minimumWidth: minimumWidth)
             if requireOverlayScanning {
                 NotchOverlayController.shared.recordScanReading(
                     reading,
                     faceBox: framingBox,
+                    minimumFaceWidth: minimumWidth,
                     frameSize: CGSize(width: frame.image.width, height: frame.image.height)
                 )
             }

@@ -120,13 +120,13 @@ struct RecognitionSettingsPage: View {
     // MARK: - Detection distance
 
     private var detectionDistanceLevel: DetectionDistanceLevel {
-        .nearest(to: settings.minimumFaceWidth)
+        settings.detectionDistance
     }
 
     private var detectionDistanceIndex: Binding<Double> {
         Binding(
             get: { detectionDistanceLevel.sliderIndex },
-            set: { settings.minimumFaceWidth = DetectionDistanceLevel.from(sliderIndex: $0).minimumFaceWidth }
+            set: { settings.detectionDistance = DetectionDistanceLevel.from(sliderIndex: $0) }
         )
     }
 
@@ -183,23 +183,12 @@ enum MatchConfidenceLevel: Int, CaseIterable {
     }
 }
 
-/// The three selectable points on the "Detection distance" slider.
-private enum DetectionDistanceLevel: Int, CaseIterable {
-    case close, standard, far
-
+extension DetectionDistanceLevel {
     var title: String {
         switch self {
         case .close: return "Close"
         case .standard: return "Default"
         case .far: return "Far"
-        }
-    }
-
-    var minimumFaceWidth: Float {
-        switch self {
-        case .close: return 0.24
-        case .standard: return 0.2
-        case .far: return 0.17
         }
     }
 
@@ -210,9 +199,5 @@ private enum DetectionDistanceLevel: Int, CaseIterable {
     static func from(sliderIndex: Double) -> Self {
         let clamped = Int(sliderIndex.rounded())
         return allCases.indices.contains(clamped) ? allCases[clamped] : .standard
-    }
-
-    static func nearest(to width: Float) -> Self {
-        allCases.min { abs($0.minimumFaceWidth - width) < abs($1.minimumFaceWidth - width) } ?? .standard
     }
 }
