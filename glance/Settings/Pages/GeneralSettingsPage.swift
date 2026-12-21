@@ -124,6 +124,8 @@ struct GeneralSettingsPage: View {
             }
         }
 
+        AwayLockSettingsSection()
+
         VStack(alignment: .leading, spacing: 8) {
             SettingsSectionTitle(text: "Animation")
             SettingsGroup {

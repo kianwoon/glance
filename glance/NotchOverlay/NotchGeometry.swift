@@ -101,6 +101,14 @@ struct NotchGeometry {
     /// Where the scan's distance hint sits inside the bottom content padding
     /// (both styles) — low enough to clear the marker box, inset enough to
     /// clear the panel's rounded bottom corners.
+    /// "Lock when you leave" countdown panel. The notch size includes the
+    /// physical notch's height on top (the view insets past it).
+    static let awayCountdownNotchSize = CGSize(width: 270, height: 82)
+    static let awayCountdownPillSize = CGSize(width: 250, height: 52)
+    static let awayCountdownBottomRadius: CGFloat = 22
+    static let awayCountdownIconSize: CGFloat = 18
+    static let awayCountdownSpacing: CGFloat = 10
+    static let awayCountdownHorizontalInset: CGFloat = 22
     static let scanHintBottomInset: CGFloat = 9
     static let scanHintHorizontalInset: CGFloat = 24
 

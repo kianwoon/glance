@@ -165,6 +165,9 @@ final class GlanceSettings {
         static let unlockAnimationStyle = "GlanceSettings.unlockAnimationStyle"
         static let showUnlockAnimation = "GlanceSettings.showUnlockAnimation"
         static let showCameraPreview = "GlanceSettings.showCameraPreview"
+        static let awayLockEnabled = "GlanceSettings.awayLockEnabled"
+        static let awayLockIdleMinutes = "GlanceSettings.awayLockIdleMinutes"
+        static let awayLockPresenceMode = "GlanceSettings.awayLockPresenceMode"
         /// Legacy bool key — read once during migration, then ignored.
         static let playUnlockAnimation = "GlanceSettings.playUnlockAnimation"
         static let unlockTriggers = "GlanceSettings.unlockTriggers"
@@ -233,6 +236,19 @@ final class GlanceSettings {
     /// Anyone at the locked Mac can see it, hence the switch.
     var showCameraPreview: Bool {
         didSet { defaults.set(showCameraPreview, forKey: Key.showCameraPreview) }
+    }
+
+    /// "Lock when you leave" — see `AwayLockPolicy.swift`. Off by default:
+    /// it turns the camera on while the Mac is unlocked, which the user
+    /// should opt into.
+    var awayLockEnabled: Bool {
+        didSet { defaults.set(awayLockEnabled, forKey: Key.awayLockEnabled) }
+    }
+    var awayLockIdleInterval: AwayLockIdleInterval {
+        didSet { defaults.set(awayLockIdleInterval.rawValue, forKey: Key.awayLockIdleMinutes) }
+    }
+    var awayLockPresenceMode: AwayLockPresenceMode {
+        didSet { defaults.set(awayLockPresenceMode.rawValue, forKey: Key.awayLockPresenceMode) }
     }
 
     /// What the overlay should actually render — the pick, or `.none` when
@@ -401,6 +417,11 @@ final class GlanceSettings {
         showUnlockAnimation = defaults.object(forKey: Key.showUnlockAnimation) as? Bool
             ?? (storedStyle != .none)
         showCameraPreview = defaults.object(forKey: Key.showCameraPreview) as? Bool ?? true
+        awayLockEnabled = defaults.object(forKey: Key.awayLockEnabled) as? Bool ?? false
+        awayLockIdleInterval = (defaults.object(forKey: Key.awayLockIdleMinutes) as? Int)
+            .flatMap(AwayLockIdleInterval.init(rawValue:)) ?? .fiveMinutes
+        awayLockPresenceMode = defaults.string(forKey: Key.awayLockPresenceMode)
+            .flatMap(AwayLockPresenceMode.init(rawValue:)) ?? .anyFace
 
         // On wake and on lock, not on space, by default. `.onSpace` needs
         // the Input Monitoring permission (see `UnlockTrigger.onSpace`'s

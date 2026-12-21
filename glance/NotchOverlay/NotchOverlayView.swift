@@ -85,8 +85,14 @@ struct NotchOverlayView: View {
     private var targetIsExpanded: Bool {
         switch controller.phase {
         case .closed, .collapsing: return false
-        case .scanning, .success, .failure, .onboarding: return true
+        case .scanning, .success, .failure, .onboarding, .awayCountdown: return true
         }
+    }
+
+    /// The "Lock when you leave" countdown, while it owns the panel.
+    private var awayCountdown: AwayLockCountdown? {
+        if case .awayCountdown(let countdown) = controller.content { return countdown }
+        return nil
     }
 
     /// Where the controller currently wants the panel: on-screen (resting or
@@ -116,7 +122,7 @@ struct NotchOverlayView: View {
     /// and `.none` keeps the full expansion too (it only drops the video) —
     /// so this is specifically `.minimal` scan content.
     private var isMinimalScan: Bool {
-        onboardingController == nil && controller.activeUnlockStyle == .minimal
+        onboardingController == nil && awayCountdown == nil && controller.activeUnlockStyle == .minimal
             // A distance problem needs the live preview and its hint, which
             // only the full panel has room for — see
             // `NotchOverlayController.isMinimalExpandedForGuidance`.
@@ -151,6 +157,9 @@ struct NotchOverlayView: View {
 
     private var openBodySize: CGSize {
         if let onboardingController { return onboardingController.panelSize }
+        if awayCountdown != nil {
+            return style == .notch ? NotchGeometry.awayCountdownNotchSize : NotchGeometry.awayCountdownPillSize
+        }
         return isMinimalScan ? minimalOpenBodySize : scanOpenSize
     }
 
@@ -190,6 +199,7 @@ struct NotchOverlayView: View {
                 // the pill doesn't have.
                 return NotchGeometry.pillOpenCornerRadius
             }
+            if awayCountdown != nil { return NotchGeometry.awayCountdownBottomRadius }
             return onboardingController?.panelBottomRadius ?? NotchGeometry.openBottomRadius
         }
         return style == .notch ? NotchGeometry.closedBottomRadius : closedBodySize.height / 2
@@ -359,6 +369,12 @@ struct NotchOverlayView: View {
                     // fill `panelSize` — no shared content padding here,
                     // unlike the scan content below.
                     OnboardingNotchView(controller: onboardingController)
+                } else if let awayCountdown {
+                    AwayLockCountdownView(
+                        countdown: awayCountdown,
+                        // Notch style: keep the text below the physical cutout.
+                        topInset: style == .notch ? closedBodySize.height : 0
+                    )
                 } else {
                     scanContent
                 }
@@ -523,7 +539,7 @@ struct NotchOverlayView: View {
             // shackle snapping shut *while* the panel is visibly shrinking
             // away, which reads as the unlock being undone.
             return
-        case .closed, .scanning, .failure, .onboarding:
+        case .closed, .scanning, .failure, .onboarding, .awayCountdown:
             shouldOpen = false
         }
 

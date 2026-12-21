@@ -22,6 +22,8 @@ final class AppEnvironment {
     /// timer — letting it deallocate would silently stop enforcing the
     /// auto-lock interval.
     let sessionAutoLocker: SessionAutoLocker
+    /// "Lock when you leave" — held for the same reason (it owns a timer).
+    let awayLockMonitor: AwayLockMonitor
     /// Sparkle auto-update controller — see `Updater/UpdaterController.swift`
     /// and RELEASING.md. Constructed here (not started) so the About page
     /// and `AppDelegate` share the exact same instance; `AppDelegate.
@@ -39,6 +41,8 @@ final class AppEnvironment {
     init() {
         faceUnlockCoordinator = FaceUnlockCoordinator(pocController: pocController)
         sessionAutoLocker = SessionAutoLocker(pocController: pocController)
+        awayLockMonitor = AwayLockMonitor(pipeline: faceUnlockCoordinator.pipeline)
+        awayLockMonitor.start()
         Task { await pocController.unlockSessionIfSetUp() }
     }
 }

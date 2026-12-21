@@ -49,6 +49,9 @@ final class NotchOverlayController {
         /// step, driven entirely by the hosted OnboardingController rather
         /// than this controller's own resolve/timeout machinery.
         case onboarding
+        /// "Lock when you leave" countdown, shown while the Mac is still
+        /// unlocked. Click-through; any input cancels it upstream.
+        case awayCountdown
     }
 
     /// What the panel is showing. `.scan` is the pre-existing Face ID-style
@@ -58,11 +61,13 @@ final class NotchOverlayController {
     enum Content: Equatable {
         case scan(ScanMedia)
         case onboarding(OnboardingController)
+        case awayCountdown(AwayLockCountdown)
 
         static func == (lhs: Content, rhs: Content) -> Bool {
             switch (lhs, rhs) {
             case (.scan(let a), .scan(let b)): return a == b
             case (.onboarding(let a), .onboarding(let b)): return a === b
+            case (.awayCountdown(let a), .awayCountdown(let b)): return a === b
             default: return false
             }
         }
@@ -445,6 +450,50 @@ final class NotchOverlayController {
         }
     }
 
+    // MARK: - Lock when you leave
+
+    /// Shows the away-lock countdown. Only takes an idle panel — never
+    /// interrupts a scan, a resolve animation or onboarding. Returns whether
+    /// it showed, so the caller knows whether to dismiss it.
+    func presentAwayCountdown(_ countdown: AwayLockCountdown) -> Bool {
+        guard phase == .closed, !isArmed else { return false }
+        geometry = windowController.currentGeometry
+        clearScanAssist()
+        primeWindowIfNeeded { [weak self] in
+            guard let self, self.phase == .closed, !self.isArmed else { return }
+            content = .awayCountdown(countdown)
+            phase = .awayCountdown
+            windowController.show()
+            updateInteractivity()
+        }
+        return true
+    }
+
+    /// Shrinks the countdown away. Guarded on content so it can't collapse
+    /// a scan that took the panel over in the meantime. `animated: false`
+    /// clears it at once — used right before locking, so the lock-screen
+    /// scan never finds the panel mid-collapse.
+    func dismissAwayCountdown(animated: Bool = true) {
+        guard case .awayCountdown = content, phase == .awayCountdown else { return }
+        guard animated else {
+            content = .scan(.idle)
+            phase = .closed
+            updateInteractivity()
+            if !isArmed { windowController.hide() }
+            return
+        }
+        phase = .collapsing
+        updateInteractivity()
+        Task { [weak self] in
+            guard let self else { return }
+            try? await Task.sleep(for: self.collapseAnimationDuration)
+            guard case .awayCountdown = self.content, self.phase == .collapsing else { return }
+            self.content = .scan(.idle)
+            self.phase = .closed
+            if !self.isArmed { self.windowController.hide() }
+        }
+    }
+
     // MARK: - Resolving (shared by both modes)
 
     /// Resolves the current attempt. Success plays its animation and then
@@ -503,7 +552,7 @@ final class NotchOverlayController {
                 updateInteractivity()
             }
             onActivate()
-        case .scanning, .success, .collapsing, .onboarding:
+        case .scanning, .success, .collapsing, .onboarding, .awayCountdown:
             break
         }
     }
