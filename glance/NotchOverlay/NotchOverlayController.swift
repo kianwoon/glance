@@ -113,6 +113,10 @@ final class NotchOverlayController {
     /// Width / height of the frames being analyzed — the preview's target
     /// ring needs it to turn "fraction of frame width" into points.
     private(set) var liveFrameAspect: CGFloat?
+    /// The face the preview zooms toward, smoothed, in Vision's normalized
+    /// bottom-left frame coordinates. Changes every few frames — only
+    /// `LiveScanPreviewView` reads it, so only that view re-renders.
+    private(set) var liveFaceBox: CGRect?
     /// The hint currently on screen. Only assigned when it changes, so the
     /// overlay re-renders on hint changes rather than on every frame.
     private(set) var scanGuidance: ScanGuidance?
@@ -278,7 +282,7 @@ final class NotchOverlayController {
 
     /// Feeds one analyzed frame from the scan loop. Updates the displayed
     /// hint only once a reading has held for `guidanceSettleInterval`.
-    func recordScanReading(_ reading: ScanFrameReading, frameSize: CGSize) {
+    func recordScanReading(_ reading: ScanFrameReading, faceBox: CGRect?, frameSize: CGSize) {
         guard phase == .scanning else { return }
         if frameSize.height > 0 {
             let aspect = frameSize.width / frameSize.height
@@ -287,13 +291,41 @@ final class NotchOverlayController {
         if guidanceTracker.observe(reading, at: Date()) {
             scanGuidance = guidanceTracker.displayed
         }
+        updateFraming(toward: faceBox)
     }
+
+    /// Eases `liveFaceBox` toward the newest face so the preview's zoom
+    /// glides instead of twitching with Vision's frame-to-frame jitter. A
+    /// frame with no face keeps the last framing rather than snapping out.
+    private func updateFraming(toward faceBox: CGRect?) {
+        guard let faceBox else { return }
+        guard let current = liveFaceBox else {
+            liveFaceBox = faceBox
+            return
+        }
+        let k = Self.framingSmoothing
+        let next = CGRect(
+            x: current.minX + (faceBox.minX - current.minX) * k,
+            y: current.minY + (faceBox.minY - current.minY) * k,
+            width: current.width + (faceBox.width - current.width) * k,
+            height: current.height + (faceBox.height - current.height) * k
+        )
+        let moved = max(abs(next.midX - current.midX), abs(next.midY - current.midY), abs(next.width - current.width))
+        // Skip sub-pixel nudges — each assignment re-renders the preview.
+        if moved >= Self.framingPublishThreshold { liveFaceBox = next }
+    }
+
+    /// Share of the gap to the newest face box closed per frame.
+    private static let framingSmoothing: CGFloat = 0.35
+    /// Smallest framing change (fraction of frame) worth re-rendering for.
+    private static let framingPublishThreshold: CGFloat = 0.004
 
     /// Drops the live preview and any hint. Called wherever a scan ends or
     /// the panel is handed to something else.
     private func clearScanAssist() {
         liveCameraSession = nil
         liveFrameAspect = nil
+        liveFaceBox = nil
         if scanGuidance != nil { scanGuidance = nil }
         guidanceTracker = ScanGuidanceTracker(settleInterval: guidanceSettleInterval)
     }

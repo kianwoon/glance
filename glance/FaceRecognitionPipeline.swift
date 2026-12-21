@@ -86,15 +86,50 @@ final class FaceRecognitionPipeline {
         return try recognize(face, in: frame)
     }
 
+    /// `recognize(in:preferNear:)` for a live camera frame — detects on the
+    /// working image, samples the face at full resolution.
+    nonisolated func recognize(in frame: CameraFrame, preferNear previousBoundingBox: CGRect? = nil) throws -> FaceRecognitionResult {
+        let faces = try FaceDetector.detectFaces(in: frame.image)
+        guard let face = Self.selectDominantFace(in: faces, preferNear: previousBoundingBox) else {
+            throw FaceRecognitionPipelineError.noFaceDetected
+        }
+        return try recognize(face, in: frame)
+    }
+
     /// Aligns and embeds an already-chosen face. Enrollment uses this after
     /// picking the largest face *without* the prominence filter, so a
     /// too-small face can be flagged as "move closer" instead of looking
     /// like nobody is there.
     nonisolated func recognize(_ face: DetectedFace, in frame: CGImage) throws -> FaceRecognitionResult {
+        try recognize(face, in: frame, detail: nil)
+    }
+
+    /// Same as `recognize(_:in:)` for a live camera frame, but samples the
+    /// face from the frame's full-resolution source — a software zoom on
+    /// the face. Every live caller (unlock, enrollment, Face Lab) uses this
+    /// one so enrolled templates and unlock attempts are made the same way.
+    nonisolated func recognize(_ face: DetectedFace, in frame: CameraFrame) throws -> FaceRecognitionResult {
+        let detail = frame.renderDetail(
+            around: face.boundingBox,
+            marginFraction: Self.detailMarginFraction,
+            maxEdge: Self.detailMaxEdge
+        )
+        return try recognize(face, in: frame.image, detail: detail)
+    }
+
+    /// Margin around the face box for the detail crop, per side. The
+    /// ArcFace template frames forehead and chin outside a tight Vision
+    /// box, so the crop must cover them or the warp samples empty pixels.
+    nonisolated private static let detailMarginFraction: CGFloat = 0.5
+    /// Long edge of the detail crop. Several times the 112px model input,
+    /// so the warp downsamples real pixels rather than upscaling.
+    nonisolated private static let detailMaxEdge: CGFloat = 448
+
+    nonisolated private func recognize(_ face: DetectedFace, in frame: CGImage, detail: FaceDetailCrop?) throws -> FaceRecognitionResult {
         let inputImage: CGImage
         let tier: AlignmentTier
         if embedder.requiresAlignment {
-            guard let aligned = FaceAligner.align(face, from: frame) else {
+            guard let aligned = FaceAligner.align(face, from: frame, detail: detail) else {
                 throw FaceRecognitionPipelineError.alignmentFailed
             }
             inputImage = aligned.image

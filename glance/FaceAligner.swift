@@ -49,18 +49,26 @@ nonisolated enum FaceAligner {
     /// (eyes only), falling back to the existing padded bounding-box crop
     /// resized to 112x112. Returns nil only if there's no usable face
     /// geometry at all (crop failed against image bounds).
-    static func align(_ face: DetectedFace, from image: CGImage) -> AlignedFace? {
+    ///
+    /// - Parameter detail: a sharper crop of the same frame around this face
+    ///   (`CameraManager.renderDetail`). Landmarks are still measured on
+    ///   `image`, but the pixels are sampled from `detail` — so a face that
+    ///   is small in the 640px working frame is warped from the capture's
+    ///   full resolution instead of being upscaled into the 112x112 input.
+    static func align(_ face: DetectedFace, from image: CGImage, detail: FaceDetailCrop? = nil) -> AlignedFace? {
         let imageSize = CGSize(width: image.width, height: image.height)
+        let sourceImage = detail?.image ?? image
+        let toSource: (CGPoint) -> CGPoint = { point in detail?.map(point) ?? point }
 
         if let landmarks = face.landmarks,
            let points = fivePoints(from: landmarks, imageSize: imageSize),
-           let warped = warp(image, sourcePoints: points, destinationPoints: referencePoints) {
+           let warped = warp(sourceImage, sourcePoints: points.map(toSource), destinationPoints: referencePoints) {
             return AlignedFace(image: warped, tier: .fivePoint)
         }
 
         if let landmarks = face.landmarks,
            let eyes = twoPoints(from: landmarks, imageSize: imageSize),
-           let warped = warp(image, sourcePoints: eyes, destinationPoints: eyeReferencePoints) {
+           let warped = warp(sourceImage, sourcePoints: eyes.map(toSource), destinationPoints: eyeReferencePoints) {
             return AlignedFace(image: warped, tier: .twoPoint)
         }
 

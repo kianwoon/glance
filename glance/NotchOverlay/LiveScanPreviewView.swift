@@ -30,6 +30,12 @@ enum LiveScanMetrics {
     static let hintFontSize: CGFloat = 11
     static let hintMinimumScale: CGFloat = 0.8
     static let stateAnimationDuration: Double = 0.2
+    /// Auto-framing: the face's width as a share of the box, and the most
+    /// the preview will zoom to get there (beyond this the image is too
+    /// soft to be worth enlarging).
+    static let faceFillFraction: CGFloat = 0.5
+    static let maxPreviewZoom: CGFloat = 3
+    static let framingAnimationDuration: Double = 0.25
 }
 
 struct LiveScanPreviewView: View {
@@ -40,20 +46,35 @@ struct LiveScanPreviewView: View {
     /// `FaceRecognitionPipeline.minimumProminentFaceWidth` — a fraction of
     /// frame width.
     let minimumFaceWidth: CGFloat
+    /// Read here, not by the parent, so the per-frame framing updates
+    /// re-render only this view.
+    let controller: NotchOverlayController
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             let feedSide = side * (1 - LiveScanMetrics.feedInsetFraction * 2)
+            let framing = AutoFraming(
+                faceBox: controller.liveFaceBox,
+                frameAspect: frameAspect,
+                feedSide: feedSide
+            )
             ZStack {
+                // The feed is laid out larger than the box and shifted so
+                // the face sits in the middle at a readable size — a
+                // display-only zoom; recognition samples the full-res
+                // frame on its own (`FaceRecognitionPipeline`).
                 CameraPreviewView(session: session)
+                    .frame(width: framing.zoomedSide, height: framing.zoomedSide)
+                    .offset(framing.offset)
                     .frame(width: feedSide, height: feedSide)
                     .clipShape(RoundedRectangle(
                         cornerRadius: feedSide * LiveScanMetrics.feedCornerRadiusFraction,
                         style: .continuous
                     ))
+                    .animation(.easeOut(duration: LiveScanMetrics.framingAnimationDuration), value: framing)
 
-                if let ringDiameter = targetRingDiameter(feedSide: feedSide) {
+                if let ringDiameter = targetRingDiameter(zoomedSide: framing.zoomedSide, feedSide: feedSide) {
                     Circle()
                         .stroke(
                             ringColor,
@@ -81,12 +102,14 @@ struct LiveScanPreviewView: View {
     }
 
     /// The smallest face that counts, drawn at the size it appears in the
-    /// feed. The preview aspect-fills a square, so the frame's shorter side
-    /// spans the square and the longer one is cropped: a face `w` of frame
-    /// width appears `w * max(aspect, 1)` of the square's width.
-    private func targetRingDiameter(feedSide: CGFloat) -> CGFloat? {
+    /// (zoomed) feed. The preview aspect-fills a square, so the frame's
+    /// shorter side spans the square and the longer one is cropped: a face
+    /// `w` of frame width appears `w * max(aspect, 1)` of the square's
+    /// width. Scaling with the zoom keeps the comparison honest — a face
+    /// that's too far still looks smaller than the ring.
+    private func targetRingDiameter(zoomedSide: CGFloat, feedSide: CGFloat) -> CGFloat? {
         guard let frameAspect, minimumFaceWidth > 0 else { return nil }
-        let diameter = minimumFaceWidth * max(frameAspect, 1) * feedSide
+        let diameter = minimumFaceWidth * max(frameAspect, 1) * zoomedSide
         return diameter < feedSide ? diameter : nil
     }
 
@@ -100,6 +123,44 @@ struct LiveScanPreviewView: View {
         guidance?.isDistanceProblem == true
             ? GlanceTheme.statusWarning
             : Color.white.opacity(LiveScanMetrics.targetRingIdleOpacity)
+    }
+}
+
+/// How far to zoom and shift the aspect-filled, mirrored preview so the
+/// face fills `faceFillFraction` of the box. Pure geometry: given Vision's
+/// normalized box (bottom-left origin, frame coordinates), it finds where
+/// that box lands in a square of side `zoomedSide` and offsets the square
+/// to bring it to the centre, never so far that the box shows past the
+/// feed's edge.
+struct AutoFraming: Equatable {
+    let zoomedSide: CGFloat
+    let offset: CGSize
+
+    init(faceBox: CGRect?, frameAspect: CGFloat?, feedSide: CGFloat) {
+        guard let faceBox, let frameAspect, frameAspect > 0, faceBox.width > 0 else {
+            zoomedSide = feedSide
+            offset = .zero
+            return
+        }
+        // Aspect-fill stretch along each axis, relative to the square.
+        let stretchX = max(frameAspect, 1)
+        let stretchY = max(1 / frameAspect, 1)
+        let zoom = min(
+            max(LiveScanMetrics.faceFillFraction / (faceBox.width * stretchX), 1),
+            LiveScanMetrics.maxPreviewZoom
+        )
+        let side = feedSide * zoom
+        // Face centre relative to the zoomed square's centre, in points;
+        // x is mirrored (the preview layer flips horizontally), y flips
+        // from Vision's bottom-left origin to SwiftUI's top-left.
+        let dx = (0.5 - faceBox.midX) * stretchX * side
+        let dy = (0.5 - faceBox.midY) * stretchY * side
+        let slack = (side - feedSide) / 2
+        zoomedSide = side
+        offset = CGSize(
+            width: min(max(-dx, -slack), slack),
+            height: min(max(-dy, -slack), slack)
+        )
     }
 }
 

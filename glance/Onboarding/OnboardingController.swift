@@ -771,7 +771,9 @@ final class OnboardingController {
                 if Float(face.normalizedBoundingBox.width) < minimumWidth {
                     return EnrollFrameOutcome.tooFar
                 }
-                return EnrollFrameOutcome.ready(try pipeline.recognize(face, in: image))
+                // Full-resolution face sample, same as unlock — templates
+                // and attempts must be made the same way to compare well.
+                return EnrollFrameOutcome.ready(try pipeline.recognize(face, in: cameraFrame))
             } catch {
                 return EnrollFrameOutcome.noFace
             }

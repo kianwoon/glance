@@ -17,21 +17,6 @@ enum CameraPermission {
     case denied
 }
 
-/// The newest camera frame, in both the downscaled form Vision detection
-/// runs on and the native-resolution source it was derived from. `source`
-/// is a `CIImage` — Core Image's lazy recipe representation, not rendered
-/// pixels — but it wraps the capture `CVPixelBuffer`, which it retains from
-/// AVFoundation's small buffer pool. Keep frames short-lived: only the latest
-/// frame (`CameraManager.currentFrame`) and any in-flight recognition should
-/// hold one, or the pool starves and capture stalls. Pixels are only rendered
-/// when something calls `CameraManager.renderCrop`.
-struct CameraFrame {
-    let id: UInt64
-    let image: CGImage
-    let source: CIImage
-    let sourceSize: CGSize
-}
-
 @Observable
 @MainActor
 final class CameraManager: NSObject {
@@ -294,48 +279,14 @@ final class CameraManager: NSObject {
     /// can be called from the same background tasks that already do
     /// Vision/recognition work, without hopping back to the main actor.
     nonisolated static func renderCrop(from frame: CameraFrame, imageRect: CGRect, maxEdge: CGFloat = 448) -> CGImage? {
-        let workingWidth = CGFloat(frame.image.width)
-        let workingHeight = CGFloat(frame.image.height)
-        guard workingWidth > 0, workingHeight > 0 else { return nil }
-        let scaleX = frame.sourceSize.width / workingWidth
-        let scaleY = frame.sourceSize.height / workingHeight
-
         // Expand ~1.3x for context around the face — device edges/bezels
         // sit just outside a tight face box, and the extra margin gives the
         // texture/moiré cues real surrounding pixels to sample.
-        let expanded = imageRect.insetBy(dx: -imageRect.width * 0.15, dy: -imageRect.height * 0.15)
-
-        // `imageRect` is top-left/y-down (matching `DetectedFace
-        // .boundingBox`); Core Image's coordinate space is bottom-left/y-up.
-        // Same flip as `FaceDetector.convertToImageSpace`, applied in reverse.
-        let nativeX = expanded.origin.x * scaleX
-        let nativeWidth = expanded.width * scaleX
-        let nativeHeight = expanded.height * scaleY
-        let nativeY = frame.sourceSize.height - (expanded.origin.y + expanded.height) * scaleY
-        var nativeRect = CGRect(x: nativeX, y: nativeY, width: nativeWidth, height: nativeHeight)
-
-        let sourceExtent = CGRect(origin: .zero, size: frame.sourceSize)
-        nativeRect = nativeRect.intersection(sourceExtent)
-        guard !nativeRect.isEmpty else { return nil }
-
-        var cropped = frame.source.cropped(to: nativeRect)
-            .transformed(by: CGAffineTransform(translationX: -nativeRect.minX, y: -nativeRect.minY))
-        let longEdge = max(nativeRect.width, nativeRect.height)
-        if longEdge > maxEdge {
-            let scale = maxEdge / longEdge
-            cropped = cropped.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        }
-
-        return cropRenderContext.createCGImage(cropped, from: cropped.extent)
+        frame.renderDetail(around: imageRect, marginFraction: spoofCropMarginFraction, maxEdge: maxEdge)?.image
     }
 
-    /// Shared across calls — a `CIContext` is expensive to create and safe
-    /// to reuse concurrently (it's `Sendable`). `nonisolated`: a `static
-    /// let` on this `@MainActor` class is otherwise itself main-actor-
-    /// isolated by default, which `renderCrop` (deliberately `nonisolated`
-    /// so it can run from the background tasks that already do Vision/
-    /// recognition work) can't touch.
-    private nonisolated static let cropRenderContext = CIContext()
+    /// Per-side margin `renderCrop` adds around the face box.
+    private nonisolated static let spoofCropMarginFraction: CGFloat = 0.15
 
     /// Sample-buffer callbacks arrive on `sessionQueue`, off the main actor.
     /// This tiny delegate does the CGImage conversion there, then hops back

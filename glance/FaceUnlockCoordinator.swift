@@ -724,21 +724,26 @@ final class FaceUnlockCoordinator {
             // detection pass, the dominant-face filter, then align+embed —
             // split open so the frame can also be classified (too far, too
             // close, …) without running Vision twice.
-            let (reading, outcome) = await Task.detached(priority: .userInitiated) { () -> (ScanFrameReading, (FaceRecognitionResult, LivenessFrame)?) in
+            let (reading, framingBox, outcome) = await Task.detached(priority: .userInitiated) { () -> (ScanFrameReading, CGRect?, (FaceRecognitionResult, LivenessFrame)?) in
                 let faces = (try? FaceDetector.detectFaces(in: frame.image)) ?? []
                 let selected = FaceRecognitionPipeline.selectDominantFace(in: faces, preferNear: previousBoundingBox)
                 let reading = ScanFrameReading(faces: faces, selected: selected)
-                guard let selected, let result = try? pipeline.recognize(selected, in: frame.image) else {
-                    return (reading, nil)
+                // What the preview frames: the face being recognized, or —
+                // when every face is too small to count — the biggest one,
+                // so the user can still see themselves.
+                let framingBox = (selected ?? FaceRecognitionPipeline.largestFace(in: faces))?.normalizedBoundingBox
+                guard let selected, let result = try? pipeline.recognize(selected, in: frame) else {
+                    return (reading, framingBox, nil)
                 }
                 let faceCrop = CameraManager.renderCrop(from: frame, imageRect: result.face.boundingBox)
-                return (reading, (result, LivenessFeatureExtractor.extract(from: result, frame: frame.image, faceCrop: faceCrop)))
+                return (reading, framingBox, (result, LivenessFeatureExtractor.extract(from: result, frame: frame.image, faceCrop: faceCrop)))
             }.value
 
             stats.record(reading)
             if requireOverlayScanning {
                 NotchOverlayController.shared.recordScanReading(
                     reading,
+                    faceBox: framingBox,
                     frameSize: CGSize(width: frame.image.width, height: frame.image.height)
                 )
             }
