@@ -65,6 +65,53 @@ enum PermissionRepair {
             KeystrokeInjector.promptForAccessibility()
         }
         openPrivacyPane(missing.contains(.accessibility) ? "Privacy_Accessibility" : "Privacy_ListenEvent")
+        relaunchOnceGranted()
+    }
+
+    /// How long to wait for the user to switch Accessibility on, and how
+    /// often to look.
+    private static let grantWaitLimit: Duration = .seconds(300)
+    private static let grantPoll: Duration = .seconds(1)
+    private static var waitTask: Task<Void, Never>?
+
+    /// Accessibility takes effect live, but the keyboard-access check that
+    /// rides on it stays "denied" for the rest of this process (measured
+    /// 2026-12-21: denied until relaunch, granted straight after). So once
+    /// the switch is on, restart glance so face unlock works without the
+    /// user having to quit and reopen it.
+    private static func relaunchOnceGranted() {
+        waitTask?.cancel()
+        waitTask = Task { @MainActor in
+            let deadline = ContinuousClock.now + grantWaitLimit
+            while ContinuousClock.now < deadline, !Task.isCancelled {
+                if isAccessibilityGranted {
+                    log.info("repair: Accessibility granted, relaunching")
+                    relaunch()
+                    return
+                }
+                try? await Task.sleep(for: grantPoll)
+            }
+            log.info("repair: gave up waiting for Accessibility")
+        }
+    }
+
+    /// Reopens glance only after this process has exited, so two copies
+    /// never run side by side (two menu bar icons, two lock monitors).
+    private static func relaunch() {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // Paths are passed as arguments ($0, $1), never spliced into the script.
+        process.arguments = [
+            "-c", "while /bin/kill -0 \"$0\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$1\"",
+            String(pid), Bundle.main.bundlePath,
+        ]
+        do {
+            try process.run()
+            NSApp.terminate(nil)
+        } catch {
+            log.error("relaunch failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private static func reset(_ service: Service, bundleID: String) {
