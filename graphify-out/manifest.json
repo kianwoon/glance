@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchOverlayController.swift": {
-    "mtime": 1797860105.439486,
-    "seen": 1797860195.1829681,
-    "ast_hash": "168f0e676d5ea3e85d55a80032aa0683",
+    "mtime": 1797860327.4661975,
+    "seen": 1797860366.229577,
+    "ast_hash": "833c85af30df0e360bc208429489472d",
     "semantic_hash": ""
   },
   "glance/NotchOverlay/NotchOverlayView.swift": {
@@ -624,9 +624,9 @@
     "semantic_hash": ""
   },
   "glance/AwayLock/AwayLockMonitor.swift": {
-    "mtime": 1797860147.358477,
-    "seen": 1797860195.182952,
-    "ast_hash": "bd9fe48e07fda17aa5986e7ce4bb4ff7",
+    "mtime": 1797860345.0011418,
+    "seen": 1797860366.229556,
+    "ast_hash": "77ac1d2f939109f1208c1aafb3dea100",
     "semantic_hash": ""
   },
   "glance/AwayLock/AwayLockPolicy.swift": {
@@ -642,15 +642,15 @@
     "semantic_hash": ""
   },
   "glance/AwayLock/ScreenLocker.swift": {
-    "mtime": 1797860030.651222,
-    "seen": 1797860195.182953,
-    "ast_hash": "d98cc88ea5f971ce0f7674f9f9b24fe4",
+    "mtime": 1797860340.799315,
+    "seen": 1797860366.229558,
+    "ast_hash": "ebb154407008cc82c7a6452bf1946157",
     "semantic_hash": ""
   },
   "glance/Settings/Pages/AwayLockSettingsSection.swift": {
-    "mtime": 1797860006.486098,
-    "seen": 1797860195.182982,
-    "ast_hash": "3b9343708b197f2a70ccd5b71a40691e",
+    "mtime": 1797860333.9563413,
+    "seen": 1797860366.229593,
+    "ast_hash": "5ed949be275db0b19acc9417f9fc07fb",
     "semantic_hash": ""
   },
   "tools/away_lock_selftest.swift": {

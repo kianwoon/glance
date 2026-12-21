@@ -38,6 +38,12 @@ enum ScreenLocker {
         } else {
             AwayLockLog.logger.error("lockNow: \(lockSymbol, privacy: .public) unavailable, falling back to display sleep")
         }
+        return sleepDisplay()
+    }
+
+    /// Sleeps the display — locks when the password is required immediately.
+    @discardableResult
+    static func sleepDisplay() -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: pmsetPath)
         process.arguments = [displaySleepArgument]

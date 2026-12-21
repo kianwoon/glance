@@ -452,6 +452,11 @@ final class NotchOverlayController {
 
     // MARK: - Lock when you leave
 
+    /// The countdown asked for but possibly not on screen yet (the first
+    /// show primes the window asynchronously). Cleared on dismiss so a
+    /// late completion can't show a countdown nobody will take down.
+    private weak var pendingAwayCountdown: AwayLockCountdown?
+
     /// Shows the away-lock countdown. Only takes an idle panel — never
     /// interrupts a scan, a resolve animation or onboarding. Returns whether
     /// it showed, so the caller knows whether to dismiss it.
@@ -459,8 +464,12 @@ final class NotchOverlayController {
         guard phase == .closed, !isArmed else { return false }
         geometry = windowController.currentGeometry
         clearScanAssist()
+        pendingAwayCountdown = countdown
         primeWindowIfNeeded { [weak self] in
-            guard let self, self.phase == .closed, !self.isArmed else { return }
+            // The first show after launch completes later; by then the
+            // countdown may already be cancelled — don't show a stale one.
+            guard let self, self.pendingAwayCountdown === countdown,
+                  self.phase == .closed, !self.isArmed else { return }
             content = .awayCountdown(countdown)
             phase = .awayCountdown
             windowController.show()
@@ -474,6 +483,7 @@ final class NotchOverlayController {
     /// clears it at once — used right before locking, so the lock-screen
     /// scan never finds the panel mid-collapse.
     func dismissAwayCountdown(animated: Bool = true) {
+        pendingAwayCountdown = nil
         guard case .awayCountdown = content, phase == .awayCountdown else { return }
         guard animated else {
             content = .scan(.idle)

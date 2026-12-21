@@ -39,6 +39,7 @@ final class AwayLockMonitor {
     /// Warning before the lock — any keyboard/mouse input cancels it.
     private let countdownSeconds = 10
     private let countdownPoll: Duration = .milliseconds(250)
+    private let lockConfirmDelay: Duration = .seconds(2)
 
     init(pipeline: FaceRecognitionPipeline) {
         probe = PresenceProbe(pipeline: pipeline)
@@ -92,11 +93,22 @@ final class AwayLockMonitor {
     ///   start of the camera check, so moving the mouse while the camera is
     ///   looking already counts.
     private func runCountdownThenLock(reason: PresenceCheckResult, inputWatchStartedAt: Date) async {
+        // Moved during the camera check: nothing to warn about.
+        if AwayLockSchedule.inputArrived(since: inputWatchStartedAt, idleSeconds: Self.secondsSinceLastInput(), now: Date()) {
+            AwayLockLog.logger.info("countdown skipped: input during the check")
+            return
+        }
         let startedAt = Date()
         let countdown = AwayLockCountdown(seconds: countdownSeconds)
         let overlay = NotchOverlayController.shared
-        let shown = overlay.presentAwayCountdown(countdown)
-        defer { if shown { overlay.dismissAwayCountdown() } }
+        // Never lock without the warning on screen: if the panel is busy
+        // (a scan, onboarding), skip this round; the next check retries.
+        guard overlay.presentAwayCountdown(countdown) else {
+            AwayLockLog.logger.info("countdown skipped: notch panel busy")
+            return
+        }
+        var lockedNow = false
+        defer { if !lockedNow { overlay.dismissAwayCountdown(animated: !LockMonitor.isScreenActuallyLocked()) } }
 
         while true {
             let now = Date()
@@ -115,8 +127,16 @@ final class AwayLockMonitor {
             try? await Task.sleep(for: countdownPoll)
         }
 
-        if shown { overlay.dismissAwayCountdown(animated: false) }
+        overlay.dismissAwayCountdown(animated: false)
+        lockedNow = true
         let route = ScreenLocker.lockNow()
         AwayLockLog.logger.info("locked: reason=\(reason.logName, privacy: .public) via=\(route, privacy: .public)")
+
+        // The private call can report success without locking; confirm.
+        try? await Task.sleep(for: lockConfirmDelay)
+        if !LockMonitor.isScreenActuallyLocked() {
+            AwayLockLog.logger.error("lock not confirmed after \(route, privacy: .public); sleeping the display instead")
+            ScreenLocker.sleepDisplay()
+        }
     }
 }
