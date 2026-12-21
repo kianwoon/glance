@@ -31,7 +31,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: return "General"
         case .appearance: return "Appearance"
-        case .awayLock: return "Away Lock"
+        case .awayLock: return "Lock when you leave"
         case .yourFace: return "Your Face"
         case .password: return "Password"
         case .camera: return "Camera"
