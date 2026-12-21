@@ -70,6 +70,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// its title/icon in place each time the menu opens, rather than
     /// tearing down and rebuilding the whole menu just for one row.
     private var sessionMenuItem: NSMenuItem?
+    /// "Grant Permissions…" — hidden unless Accessibility or Input
+    /// Monitoring is missing; refreshed with the session row.
+    private var permissionMenuItem: NSMenuItem?
     /// Bridges SwiftUI's `openWindow(\.settings)` environment action in
     /// from `glanceApp.body` — see that call site. This delegate is a plain
     /// `NSObject`, not a View, so it has no `@Environment` of its own;
@@ -145,6 +148,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(sessionItem)
         sessionMenuItem = sessionItem
 
+        // Shown only while a permission face unlock needs is missing — see
+        // `updatePermissionMenuItem`.
+        let permissionItem = NSMenuItem(title: "Grant Permissions…", action: #selector(repairPermissions), keyEquivalent: "")
+        permissionItem.target = self
+        permissionItem.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)
+        menu.addItem(permissionItem)
+        permissionMenuItem = permissionItem
+
         let settingsItem = NSMenuItem(title: "Settings", action: #selector(openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = self
         settingsItem.image = NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: nil)
@@ -158,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
 
         updateSessionMenuItem()
+        updatePermissionMenuItem()
 
         // SwiftUI can flip the app back to `.regular` while installing
         // scenes, even with `.defaultLaunchBehavior(.suppressed)`. Re-assert
@@ -248,6 +260,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// to `POCController.isSessionUnlocked` for the whole time the app runs.
     func menuNeedsUpdate(_ menu: NSMenu) {
         updateSessionMenuItem()
+        updatePermissionMenuItem()
+    }
+
+    private func updatePermissionMenuItem() {
+        permissionMenuItem?.isHidden = !PermissionRepair.needsRepair
+    }
+
+    @objc private func repairPermissions() {
+        PermissionRepair.repair()
     }
 
     private func updateSessionMenuItem() {
