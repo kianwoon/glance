@@ -1,22 +1,22 @@
-# Graph Report - lock-when-you-leave  (2026-12-21)
+# Graph Report - glance  (2026-12-21)
 
 ## Corpus Check
-- 92 files · ~213,767 words
+- 93 files · ~213,930 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 13 file(s) not represented in the graph (top: (none) 4, .plist 2, .pbxproj 1)
+- Unclassified: 12 file(s) not represented in the graph (top: (none) 3, .plist 2, .pbxproj 1)
 
 ## Summary
-- 1786 nodes · 3677 edges · 108 communities (87 shown, 21 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 318 edges (avg confidence: 0.85)
+- 1788 nodes · 3681 edges · 105 communities (84 shown, 21 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 322 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `15df22d8`
+- Built from commit: `c9589473`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- SettingsControls.swift
+- String
 - FaceIdentity
 - EnrollmentSweepDirection
 - FaceLabController
@@ -37,7 +37,7 @@
 - LandmarkGeometry
 - RecognitionSettingsPage
 - LivenessFrame
-- AwayLockIdleInterval
+- .runCountdownThenLock
 - CameraSettingsPage
 - GeneralSettingsPage
 - NotchOverlayController
@@ -49,28 +49,28 @@
 - FaceRecognitionPipeline
 - PillButton
 - POCController
-- .recognize
+- .processEnrollFrame
 - SecureCredentialManager
 - NotchWindowController
 - TCC-denied ListenEvent + self-signed signing recipe (unsigned local macOS builds)
-- .body
+- SettingsGroup
 - DetectedFace
 - AppDelegate
-- SecureFaceStore
-- Sendable
+- LocalizedError
+- PresenceProbe
 - 9A452291-54E8-4856-A7F4-5689FBE74773
 - ScanGuidance
 - SwiftUI
 - MinimalUnlockView
-- LivenessMode
+- NotchShape
 - AutoLockInterval
 - String
 - View
-- CoreGraphics
+- GlareCueExtractor
 - NotchSkyLight
 - Foundation
-- ArcFaceEmbedderError
-- UpdatePresentationDelegate
+- ArcFaceEmbedder
+- SettingsSidebar
 - SettingsTabIconBadge
 - CameraFrame
 - .evaluate
@@ -78,48 +78,45 @@
 - face_detail_selftest.swift
 - UnlockAnimationStyle
 - LandmarkRegion
-- .back
+- OnboardingStepViews.swift
 - .observeScanWindow
-- .isScreenActuallyLocked
-- SettingsEmptyStateView
-- UpdaterController
+- LockMonitor
+- PasswordSettingsPage
 - ScanAnimationHostView
 - FramePublisher
 - LaunchAtLogin
 - EnrollStepView
 - IdentityCard
-- glanceApp
-- AppEnvironment
+- ScanFrameReading
+- UnlockTrigger
 - NotchGeometry
-- AwayLockSettingsSection
+- CaseIterable
+- AwayLockSettingsPage
 - CameraPermissionState
 - ScanOutcome
 - PitchBand
-- FaceSample
-- YawBand
+- QualityTier
+- .check
 - EnrollmentTarget
-- SecureCredentialManager.swift
-- .start
+- SpaceKeyMonitor.swift
+- CameraDeviceCatalog
 - IdentityRow
-- LocalizedError
-- Bool
-- .evaluateTrigger
+- FaceRecognitionPipelineError
+- SettingsMetrics
 - .detect
 - .body
 - ScanMedia
-- ArcFaceEmbedder
+- .refreshCredentialStatus
 - SettingsWindowView
-- KeystrokeError
+- PageStateKind
 - .hide
 - Phase
-- SecureCredentialError
+- SettingsSteppedSliderRowContent
+- GlanceTheme
 - SettingsSlider
-- FaceEmbedderError
+- NavDirection
 - CameraPermission
-- FaceEnrollmentStore.swift
-- InputMonitoringAccess
-- PressKind
-- UpdaterController.swift
+- glare_cue_probe.swift
 
 ## God Nodes (most connected - your core abstractions)
 1. `OnboardingController` - 82 edges
@@ -153,15 +150,15 @@
 - **Face unlock flow (enroll, match, liveness, type password)** — readme_face_unlock, readme_face_embedding, readme_liveness_checks, readme_accessibility_password_typing, readme_keychain_aes_key [EXTRACTED 1.00]
 - **Glance brand icon asset family** — glance_glanceicon_icon_assets_group_2_svg, glance_glanceicon_icon_assets_rectangle_6_svg, glance_resources_glance_logo_svg, glance_assets_xcassets_appicon_imageset_appicon, menu_bar_icon_imageset_menubaricon [INFERRED 0.85]
 
-## Communities (108 total, 21 thin omitted)
+## Communities (105 total, 21 thin omitted)
 
-### Community 0 - "SettingsControls.swift"
-Cohesion: 0.18
-Nodes (16): .body, SettingsActionButton, .body, SettingsActionRow, .body, SettingsActionRowContent, .body, SettingsInfoButton (+8 more)
+### Community 0 - "String"
+Cohesion: 0.24
+Nodes (9): .body, SettingsInfoButton, .body, SettingsRow, .body, SettingsRowContent, .body, SettingsSegmentedRowContent (+1 more)
 
 ### Community 1 - "FaceIdentity"
-Cohesion: 0.24
-Nodes (4): FaceEmbedder, FaceEnrollmentStore, .activeIdentities, FaceIdentity
+Cohesion: 0.22
+Nodes (6): FaceEmbedder, FaceEnrollmentStore, .activeIdentities, FaceIdentity, FaceSample, .qualityTier
 
 ### Community 2 - "EnrollmentSweepDirection"
 Cohesion: 0.06
@@ -169,10 +166,10 @@ Nodes (27): CyclingSweepPreview, .body, EnrollmentDirectionSweep, .body, Enrollm
 
 ### Community 3 - "FaceLabController"
 Cohesion: 0.08
-Nodes (21): Charts, CalibrationSample, FaceLabController, .calibrationDistributionsOverlap, .suggestedThreshold, RecognitionResult, FaceLabView, .body (+13 more)
+Nodes (20): CalibrationSample, FaceLabController, .calibrationDistributionsOverlap, .suggestedThreshold, RecognitionResult, FaceLabView, .body, .calibrationSection (+12 more)
 
 ### Community 4 - "FaceUnlockCoordinator"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (5): FaceUnlockCoordinator, .isWithinRecentArmBurst, .matchThreshold, .scanWindowDuration, .showsUI
 
 ### Community 5 - "NotchOverlayView"
@@ -184,32 +181,36 @@ Cohesion: 0.17
 Nodes (5): GeometryLiveness, GeometryLivenessResult, .planarReading, GeometryTuning, PairSample
 
 ### Community 7 - "EnrollmentRingView"
-Cohesion: 0.11
-Nodes (12): AnimatedCheckmark, .body, CheckmarkShape, EnrollmentRingView, .body, .diameter, .isComplete, .radius (+4 more)
+Cohesion: 0.23
+Nodes (5): EnrollmentRingView, .body, .diameter, .isComplete, .radius
 
 ### Community 8 - "LivenessCue"
-Cohesion: 0.10
-Nodes (25): .decisionStrip, LivenessCue, blink, depthPose, deviceDetected, .explanation, flatVs3D, glossGlare (+17 more)
+Cohesion: 0.06
+Nodes (36): .decisionStrip, LivenessAnalyzer, LivenessCue, blink, depthPose, deviceDetected, .explanation, flatVs3D (+28 more)
 
 ### Community 10 - "OnboardingController"
-Cohesion: 0.10
-Nodes (12): NavDirection, backward, forward, OnboardingController, .bothPermissionsGranted, .enrollmentInstruction, .isFirstRunFlow, .nameStepPrimaryTitle (+4 more)
+Cohesion: 0.12
+Nodes (9): OnboardingController, .bothPermissionsGranted, .enrollmentInstruction, .isFirstRunFlow, .nameStepPrimaryTitle, .overallEnrollmentProgress, .panelBottomRadius, .panelSize (+1 more)
 
 ### Community 11 - "Glance"
 Cohesion: 0.08
 Nodes (20): appicon.png (macOS app icon asset), Group 2.svg (large blue face-glyph for icon composition), Rectangle 6.svg (rounded-rect background layer of icon), glance-logo.svg (rounded-square logo: blue face over white rounded rect), unlockstatic.png (static frame of notch unlock animation), MenuBarIcon.svg (menu bar glyph: stylized face with 17-eyes), App icon (appicon.png), ArcFace-based Core ML model (+12 more)
 
 ### Community 12 - "SettingsTab"
-Cohesion: 0.08
-Nodes (21): SettingsSidebar, .body, .sessionLockIndicator, .sessionLockLabel, SettingsSection, authentication, debug, glance (+13 more)
+Cohesion: 0.12
+Nodes (15): SettingsTab, about, appearance, awayLock, .badgeGradientColors, camera, debugFaceLab, general (+7 more)
+
+### Community 13 - "Float"
+Cohesion: 0.15
+Nodes (6): FaceEmbedderError, .errorDescription, noObservation, unsupportedElementType, FaceEmbedding, VisionFeaturePrintEmbedder
 
 ### Community 14 - "LoopingVideoHostView"
 Cohesion: 0.06
-Nodes (14): CameraPreviewView, PreviewHostView, LoopingVideoHostView, LoopingVideoView, GlanceLogoView, .body, UnlockGlyphView, .body (+6 more)
+Nodes (11): CameraPreviewView, PreviewHostView, LoopingVideoHostView, LoopingVideoView, .body, .previewArea, AppearanceAdaptiveVisualEffectView, VisualEffectView (+3 more)
 
 ### Community 15 - "LiveScanPreviewView"
-Cohesion: 0.09
-Nodes (13): AutoFraming, LiveScanMetrics, LiveScanPreviewView, .body, .bracketColor, .isWarning, .ringColor, ScanCornerBrackets (+5 more)
+Cohesion: 0.14
+Nodes (8): AutoFraming, LiveScanMetrics, LiveScanPreviewView, .body, .bracketColor, .isWarning, .ringColor, ScanCornerBrackets
 
 ### Community 16 - "GlanceSettings"
 Cohesion: 0.07
@@ -231,25 +232,25 @@ Nodes (14): MatchConfidenceLevel, lessStrict, moreStrict, .sliderIndex, standard
 Cohesion: 0.15
 Nodes (5): GlareSample, CueReading, LivenessCues, LivenessFrame, LivenessScoring
 
-### Community 21 - "AwayLockIdleInterval"
-Cohesion: 0.05
-Nodes (30): AwayLockCountdownView, .body, AwayLockCountdown, AwayLockMonitor, AwayLockIdleInterval, .duration, fiveMinutes, .id (+22 more)
+### Community 21 - ".runCountdownThenLock"
+Cohesion: 0.06
+Nodes (28): AwayLockCountdownView, .body, AwayLockCountdown, AwayLockMonitor, AwayLockIdleInterval, .duration, fiveMinutes, .id (+20 more)
 
 ### Community 22 - "CameraSettingsPage"
-Cohesion: 0.18
-Nodes (5): CameraDevice, CameraSettingsPage, .body, .isSessionUnlocked, .lockedState
+Cohesion: 0.21
+Nodes (4): CameraDevice, CameraSettingsPage, .isSessionUnlocked, .lockedState
 
 ### Community 23 - "GeneralSettingsPage"
-Cohesion: 0.22
-Nodes (7): NSScreen, .stableDisplayID, GeneralSettingsPage, .displayLabel, .hasInheritedXcodePermission, .needsInputMonitoring, NamedScreen
+Cohesion: 0.17
+Nodes (10): NSScreen, .stableDisplayID, GeneralSettingsPage, .body, .displayLabel, .hasInheritedXcodePermission, .needsInputMonitoring, NamedScreen (+2 more)
 
 ### Community 24 - "NotchOverlayController"
-Cohesion: 0.19
+Cohesion: 0.17
 Nodes (4): NotchOverlayController, .isMinimalExpandedForGuidance, .media, .scanTimeoutDuration
 
 ### Community 25 - "SpaceKeyMonitor"
-Cohesion: 0.18
-Nodes (3): SpaceKeyMonitor, .inputMonitoringAccess, .isLaunchedByXcode
+Cohesion: 0.13
+Nodes (7): InputMonitoringAccess, denied, granted, notDetermined, SpaceKeyMonitor, .inputMonitoringAccess, .isLaunchedByXcode
 
 ### Community 26 - "LandmarkPoint"
 Cohesion: 0.31
@@ -260,32 +261,28 @@ Cohesion: 0.06
 Nodes (27): Content, awayCountdown, onboarding, scan, EnvironmentValues, NotchPanelStyle, notch, pill (+19 more)
 
 ### Community 28 - "YourFaceSettingsPage"
-Cohesion: 0.11
-Nodes (13): PageStateKind, enrolled, locked, notEnrolled, unreadable, YourFaceSettingsPage, .body, .enrolledState (+5 more)
+Cohesion: 0.15
+Nodes (8): YourFaceSettingsPage, .body, .enrolledState, .enrollmentFlowIsRunning, .faceEncryptedCard, .lockedState, .stateKind, .unreadableState
 
 ### Community 29 - "DetectionDistanceLevel"
 Cohesion: 0.15
 Nodes (9): DetectionDistanceLevel, close, far, .legacyFraction, .minimumFacePixels, .modelInputMultiple, standard, .sliderIndex (+1 more)
-
-### Community 30 - "FaceRecognitionPipeline"
-Cohesion: 0.26
-Nodes (3): PresenceProbe, FaceRecognitionPipeline, .minimumProminentFacePixels
 
 ### Community 31 - "PillButton"
 Cohesion: 0.14
 Nodes (16): Coordinator, firstTextField(), nearestTextField(), OnboardingFieldFirstResponder, PermissionRow, .body, PillButton, .background (+8 more)
 
 ### Community 32 - "POCController"
-Cohesion: 0.06
-Nodes (13): KeystrokeInjector, POCController, SessionAutoLocker, PageState, locked, noPassword, unlocked, PasswordSettingsPage (+5 more)
+Cohesion: 0.07
+Nodes (8): KeystrokeError, aborted, accessibilityNotGranted, .errorDescription, eventCreationFailed, KeystrokeInjector, POCController, SessionAutoLocker
 
-### Community 33 - ".recognize"
-Cohesion: 0.20
-Nodes (6): FaceRecognitionResult, ScoredIdentity, EnrollFrameOutcome, noFace, ready, tooFar
+### Community 33 - ".processEnrollFrame"
+Cohesion: 0.25
+Nodes (4): EnrollFrameOutcome, noFace, ready, tooFar
 
 ### Community 34 - "SecureCredentialManager"
-Cohesion: 0.07
-Nodes (20): KeychainError, accessControlFailed, authenticationFailed, .errorDescription, itemNotFound, osStatus, unexpectedData, KeychainManager (+12 more)
+Cohesion: 0.06
+Nodes (29): CryptoKit, KeychainError, accessControlFailed, authenticationFailed, .errorDescription, itemNotFound, osStatus, unexpectedData (+21 more)
 
 ### Community 35 - "NotchWindowController"
 Cohesion: 0.12
@@ -295,65 +292,77 @@ Nodes (6): NotchWindow, .canBecomeKey, .canBecomeMain, NotchWindowController, .c
 Cohesion: 0.29
 Nodes (6): Acceptance gate (end-to-end), Fix, Fix, Pattern 1 — stale TCC identities block Input Monitoring forever, Pattern 2 — signing recipe that makes TCC grants survive rebuilds (no Apple account), TCC-denied ListenEvent + self-signed signing recipe (unsigned local macOS builds)
 
-### Community 37 - ".body"
-Cohesion: 0.17
-Nodes (17): .body, .unlockedState, .body, .unlockedState, .body, GlanceToggle, .body, SettingsCaption (+9 more)
+### Community 37 - "SettingsGroup"
+Cohesion: 0.13
+Nodes (16): AboutSettingsPage, .body, .versionString, AppearanceSettingsPage, .body, .unlockedState, .unlockedState, GlanceToggle (+8 more)
 
-### Community 41 - "Sendable"
-Cohesion: 0.40
-Nodes (4): FrameVerdict, counts, noFace, unrecognized
+### Community 38 - "DetectedFace"
+Cohesion: 0.19
+Nodes (3): DetectedFace, FaceDetector, FaceRecognitionResult
+
+### Community 39 - "AppDelegate"
+Cohesion: 0.05
+Nodes (12): AppEnvironment, AppDelegate, glanceApp, .body, .settingsWindow, UpdatePresentationDelegate, UpdaterController, .automaticallyChecksForUpdates (+4 more)
+
+### Community 40 - "LocalizedError"
+Cohesion: 0.13
+Nodes (8): FaceEnrollmentStoreError, .errorDescription, storeUnreadable, SecureFaceStore, .exists, SecureFaceStoreError, .errorDescription, sessionLocked
+
+### Community 41 - "PresenceProbe"
+Cohesion: 0.25
+Nodes (5): FrameVerdict, counts, noFace, unrecognized, PresenceProbe
 
 ### Community 42 - "9A452291-54E8-4856-A7F4-5689FBE74773"
 Cohesion: 0.14
 Nodes (13): author, description, name, path, author, description, name, path (+5 more)
 
 ### Community 43 - "ScanGuidance"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (8): ScanGuidance, centerFace, faceCamera, .isDistanceProblem, .message, moveBack, moveCloser, ScanGuidanceTracker
 
 ### Community 44 - "SwiftUI"
-Cohesion: 0.21
-Nodes (5): AppKit, AVFoundation, Font, GlanceTheme, SwiftUI
+Cohesion: 0.29
+Nodes (4): AppKit, AVFoundation, Charts, SwiftUI
 
 ### Community 45 - "MinimalUnlockView"
 Cohesion: 0.25
 Nodes (4): ScanGuidanceLabel, .body, MinimalUnlockView, .scanContent
 
-### Community 46 - "LivenessMode"
-Cohesion: 0.18
-Nodes (7): LivenessAnalyzer, LivenessMode, heavy, .id, light, .summary, .title
+### Community 46 - "NotchShape"
+Cohesion: 0.13
+Nodes (8): BottomCorners, ContinuousCorner, NotchShape, .animatableData, Segment, AnimatedCheckmark, .body, CheckmarkShape
 
 ### Community 47 - "AutoLockInterval"
 Cohesion: 0.18
 Nodes (9): AutoLockInterval, .duration, fourteenDays, .id, oneDay, sevenDays, .sliderIndex, thirtyDays (+1 more)
 
 ### Community 48 - "String"
-Cohesion: 0.28
-Nodes (3): NameStepView, .body, .trimmedName
+Cohesion: 0.25
+Nodes (5): PasswordStepView, .body, PressKind, keyboard, mouseButton
 
 ### Community 49 - "View"
-Cohesion: 0.18
-Nodes (11): View, LivenessModePicker, .body, SettingsOptionCard, .body, SettingsOptionRow, .body, UnlockAnimationPicker (+3 more)
-
-### Community 50 - "CoreGraphics"
-Cohesion: 0.15
-Nodes (6): CoreGraphics, GlareCueExtractor, LivenessFeatureExtractor, ImageIO, GlareCueProbe, Vision
+Cohesion: 0.13
+Nodes (21): View, LivenessModePicker, .body, SettingsActionButton, .body, SettingsActionRow, .body, SettingsActionRowContent (+13 more)
 
 ### Community 51 - "NotchSkyLight"
 Cohesion: 0.22
 Nodes (3): NotchSkyLight, SkyLightSpaceLevel, notificationCenterAtScreenLock
 
 ### Community 52 - "Foundation"
-Cohesion: 0.29
-Nodes (4): ApplicationServices, Foundation, Observation, os
+Cohesion: 0.25
+Nodes (5): ApplicationServices, CoreGraphics, Foundation, Observation, os
 
-### Community 53 - "ArcFaceEmbedderError"
-Cohesion: 0.18
-Nodes (9): CoreML, CoreVideo, ArcFaceEmbedderError, .errorDescription, modelLoadFailed, modelNotFound, pixelBufferCreationFailed, unexpectedInputSize (+1 more)
+### Community 53 - "ArcFaceEmbedder"
+Cohesion: 0.11
+Nodes (10): CoreML, CoreVideo, ArcFaceEmbedder, ArcFaceEmbedderError, .errorDescription, modelLoadFailed, modelNotFound, pixelBufferCreationFailed (+2 more)
+
+### Community 54 - "SettingsSidebar"
+Cohesion: 0.20
+Nodes (4): SettingsSidebar, .body, .sessionLockIndicator, .sessionLockLabel
 
 ### Community 55 - "SettingsTabIconBadge"
-Cohesion: 0.25
-Nodes (6): HoldToConfirmButton, .body, SettingsTabIconBadge, .body, .glyph, .header
+Cohesion: 0.15
+Nodes (9): HoldToConfirmButton, .body, SettingsTabIcon, asset, system, SettingsTabIconBadge, .body, .glyph (+1 more)
 
 ### Community 56 - "CameraFrame"
 Cohesion: 0.15
@@ -368,56 +377,56 @@ Cohesion: 0.25
 Nodes (6): brightness(), check(), checkMapping(), FaceDetailSelfTest, makeContext(), makeFrame()
 
 ### Community 60 - "UnlockAnimationStyle"
-Cohesion: 0.14
-Nodes (13): UnlockAnimationStyle, .id, minimal, none, original, .title, UnlockTrigger, .iconName (+5 more)
+Cohesion: 0.29
+Nodes (6): UnlockAnimationStyle, .id, minimal, none, original, .title
 
 ### Community 61 - "LandmarkRegion"
 Cohesion: 0.18
 Nodes (11): LandmarkRegion, faceContour, innerLips, leftEye, leftEyebrow, medianLine, nose, noseCrest (+3 more)
 
-### Community 62 - ".back"
-Cohesion: 0.16
-Nodes (10): .body, CompleteStepView, IntroStepView, .body, PasswordStepView, .body, PermissionsStepView, .body (+2 more)
+### Community 62 - "OnboardingStepViews.swift"
+Cohesion: 0.15
+Nodes (15): .body, CompleteStepView, .body, GlanceLogoView, .body, IntroStepView, .body, NameStepView (+7 more)
 
-### Community 63 - ".observeScanWindow"
-Cohesion: 0.17
-Nodes (9): ScanFrameReading, .guidance, noFace, offCenter, tooClose, tooFar, usable, ScanStats (+1 more)
+### Community 64 - "LockMonitor"
+Cohesion: 0.22
+Nodes (6): LockEventKind, screenLocked, screenUnlocked, wake, willSleep, LockMonitor
 
-### Community 65 - "SettingsEmptyStateView"
-Cohesion: 0.33
-Nodes (6): .noPasswordState, .unlockedState, SettingsEmptyStateView, .body, SettingsPrimaryButton, .body
-
-### Community 66 - "UpdaterController"
+### Community 65 - "PasswordSettingsPage"
 Cohesion: 0.18
-Nodes (5): UpdaterController, .automaticallyChecksForUpdates, .isPresentingUpdateUI, .isUpdateCapableBuild, .updatesDisabledReason
+Nodes (10): PasswordSettingsPage, .isSessionUnlocked, .lockedState, .noPasswordState, .pageState, .unlockedState, SettingsEmptyStateView, .body (+2 more)
 
 ### Community 69 - "LaunchAtLogin"
 Cohesion: 0.40
 Nodes (3): LaunchAtLogin, .isEnabled, ServiceManagement
 
 ### Community 70 - "EnrollStepView"
-Cohesion: 0.18
-Nodes (8): EnrollmentCloseButton, .body, EnrollStepView, .body, .cameraTopPadding, .guidedInstructionLabel, .instructionLabel, .showsCloseButton
+Cohesion: 0.14
+Nodes (11): EnrollmentCloseButton, .body, EnrollmentTooFarChevron, .body, EnrollStepView, .body, .cameraCluster, .cameraTopPadding (+3 more)
 
 ### Community 71 - "IdentityCard"
-Cohesion: 0.21
-Nodes (9): IdentityCard, .namePill, .poorCount, .qualityCaption, .ratedCount, PillActionButton, .body, PillIconButton (+1 more)
+Cohesion: 0.14
+Nodes (13): IdentityCard, .body, .namePill, .poorCount, .qualityCaption, .ratedCount, PillActionButton, .body (+5 more)
 
-### Community 72 - "glanceApp"
-Cohesion: 0.25
-Nodes (3): glanceApp, .body, .settingsWindow
+### Community 72 - "ScanFrameReading"
+Cohesion: 0.29
+Nodes (7): ScanFrameReading, .guidance, noFace, offCenter, tooClose, tooFar, usable
 
-### Community 73 - "AppEnvironment"
-Cohesion: 0.25
-Nodes (3): AppEnvironment, AboutSettingsPage, .versionString
+### Community 73 - "UnlockTrigger"
+Cohesion: 0.29
+Nodes (7): UnlockTrigger, .iconName, .id, onLock, onSpace, onWake, .title
 
 ### Community 74 - "NotchGeometry"
 Cohesion: 0.24
 Nodes (3): NotchGeometry, .style, .currentGeometry
 
-### Community 75 - "AwayLockSettingsSection"
+### Community 75 - "CaseIterable"
 Cohesion: 0.33
-Nodes (3): AwayLockSettingsSection, .hasEnrolledFace, .presenceCaption
+Nodes (4): SettingsSection, authentication, debug, glance
+
+### Community 76 - "AwayLockSettingsPage"
+Cohesion: 0.33
+Nodes (3): AwayLockSettingsPage, .hasEnrolledFace, .presenceCaption
 
 ### Community 77 - "CameraPermissionState"
 Cohesion: 0.50
@@ -428,80 +437,56 @@ Cohesion: 0.33
 Nodes (6): ScanOutcome, consistentlyWrongFace, injectionFailed, matched, noResolution, spoofSuspected
 
 ### Community 79 - "PitchBand"
-Cohesion: 0.50
-Nodes (4): PitchBand, down, none, up
+Cohesion: 0.21
+Nodes (8): PitchBand, down, none, up, YawBand, left, none, right
 
-### Community 80 - "FaceSample"
-Cohesion: 0.18
-Nodes (10): FaceSample, .qualityTier, QualityTier, fair, good, poor, unrated, QualityTickStrip (+2 more)
-
-### Community 81 - "YawBand"
-Cohesion: 0.50
-Nodes (4): YawBand, left, none, right
+### Community 80 - "QualityTier"
+Cohesion: 0.40
+Nodes (5): QualityTier, fair, good, poor, unrated
 
 ### Community 82 - "EnrollmentTarget"
 Cohesion: 0.16
 Nodes (6): EnrollmentTarget, .identityID, newIdentity, replacing, .identitiesHeader, .notEnrolledState
 
-### Community 83 - "SecureCredentialManager.swift"
-Cohesion: 0.29
-Nodes (4): CryptoKit, Notification.Name, IOKit.hid, OSLog
-
 ### Community 85 - "IdentityRow"
 Cohesion: 0.38
 Nodes (3): IdentityRow, .body, .posesCaptured
 
-### Community 86 - "LocalizedError"
-Cohesion: 0.20
-Nodes (7): FaceRecognitionPipelineError, alignmentFailed, .errorDescription, noFaceDetected, SecureFaceStoreError, .errorDescription, sessionLocked
+### Community 86 - "FaceRecognitionPipelineError"
+Cohesion: 0.40
+Nodes (4): FaceRecognitionPipelineError, alignmentFailed, .errorDescription, noFaceDetected
 
-### Community 88 - "Bool"
-Cohesion: 0.16
-Nodes (5): SettingsOptionTile, .body, UnlockTriggerPicker, .body, SettingsMetrics
-
-### Community 89 - ".evaluateTrigger"
-Cohesion: 0.22
-Nodes (5): LockEventKind, screenLocked, screenUnlocked, wake, willSleep
+### Community 90 - ".detect"
+Cohesion: 0.19
+Nodes (4): DeviceBezelDetector, DeviceBezelObservation, LivenessFeatureExtractor, Vision
 
 ### Community 92 - "ScanMedia"
 Cohesion: 0.22
 Nodes (8): .body, .scanMedia, ScanAnimationView, ScanMedia, failure, idle, success, .videoResourceName
 
-### Community 94 - "SettingsWindowView"
-Cohesion: 0.24
-Nodes (7): HeaderAction, HeaderTrailingActionKey, .defaultValue, SettingsWindowView, .body, .contentPage, .pageBody
+### Community 93 - ".refreshCredentialStatus"
+Cohesion: 0.40
+Nodes (3): .body, .body, .body
 
-### Community 95 - "KeystrokeError"
-Cohesion: 0.33
-Nodes (5): KeystrokeError, aborted, accessibilityNotGranted, .errorDescription, eventCreationFailed
+### Community 94 - "SettingsWindowView"
+Cohesion: 0.27
+Nodes (6): HeaderAction, HeaderTrailingActionKey, .defaultValue, SettingsWindowView, .body, .contentPage
+
+### Community 95 - "PageStateKind"
+Cohesion: 0.40
+Nodes (5): PageStateKind, enrolled, locked, notEnrolled, unreadable
 
 ### Community 97 - "Phase"
 Cohesion: 0.25
 Nodes (8): Phase, awayCountdown, closed, collapsing, failure, onboarding, scanning, success
 
-### Community 100 - "SecureCredentialError"
-Cohesion: 0.29
-Nodes (7): SecureCredentialError, decryptionFailed, emptyPassword, encryptionFailed, .errorDescription, sessionKeyUnavailable, sessionLocked
-
-### Community 102 - "FaceEmbedderError"
-Cohesion: 0.40
-Nodes (4): FaceEmbedderError, .errorDescription, noObservation, unsupportedElementType
+### Community 102 - "NavDirection"
+Cohesion: 0.67
+Nodes (3): NavDirection, backward, forward
 
 ### Community 103 - "CameraPermission"
 Cohesion: 0.50
 Nodes (4): CameraPermission, denied, granted, notDetermined
-
-### Community 104 - "FaceEnrollmentStore.swift"
-Cohesion: 0.50
-Nodes (3): FaceEnrollmentStoreError, .errorDescription, storeUnreadable
-
-### Community 105 - "InputMonitoringAccess"
-Cohesion: 0.50
-Nodes (4): InputMonitoringAccess, denied, granted, notDetermined
-
-### Community 106 - "PressKind"
-Cohesion: 0.67
-Nodes (3): PressKind, keyboard, mouseButton
 
 ## Ambiguous Edges - Review These
 - `YourFaceIcon.svg (face outline glyph for 'your face' UI)` → `Face unlock`  [AMBIGUOUS]
@@ -509,22 +494,22 @@ Nodes (3): PressKind, keyboard, mouseButton
 
 ## Knowledge Gaps
 - **406 isolated node(s):** `CoreML`, `CoreVideo`, `modelNotFound`, `modelLoadFailed`, `pixelBufferCreationFailed` (+401 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 689 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 690 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `View` connect `View` to `SettingsControls.swift`, `EnrollmentSweepDirection`, `FaceLabController`, `NotchOverlayView`, `EnrollmentRingView`, `SettingsTab`, `LoopingVideoHostView`, `LiveScanPreviewView`, `RecognitionSettingsPage`, `AwayLockIdleInterval`, `CameraSettingsPage`, `GeneralSettingsPage`, `OnboardingStep`, `YourFaceSettingsPage`, `PillButton`, `POCController`, `.body`, `MinimalUnlockView`, `String`, `SettingsTabIconBadge`, `.back`, `SettingsEmptyStateView`, `EnrollStepView`, `IdentityCard`, `AppEnvironment`, `AwayLockSettingsSection`, `FaceSample`, `IdentityRow`, `Bool`, `SettingsWindowView`, `SettingsSlider`?**
-  _High betweenness centrality (0.206) - this node is a cross-community bridge._
+- **Why does `View` connect `View` to `String`, `EnrollmentSweepDirection`, `FaceLabController`, `NotchOverlayView`, `EnrollmentRingView`, `LiveScanPreviewView`, `RecognitionSettingsPage`, `.runCountdownThenLock`, `CameraSettingsPage`, `GeneralSettingsPage`, `OnboardingStep`, `YourFaceSettingsPage`, `PillButton`, `SettingsGroup`, `MinimalUnlockView`, `NotchShape`, `String`, `SettingsSidebar`, `SettingsTabIconBadge`, `OnboardingStepViews.swift`, `PasswordSettingsPage`, `EnrollStepView`, `IdentityCard`, `AwayLockSettingsPage`, `IdentityRow`, `SettingsWindowView`, `SettingsSteppedSliderRowContent`, `SettingsSlider`?**
+  _High betweenness centrality (0.185) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `OnboardingController` (e.g. with `.isLit()` and `CameraManager`) actually correct?**
   _`OnboardingController` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `CoreML`, `CoreVideo`, `modelNotFound` to the rest of the system?**
   _406 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `EnrollmentSweepDirection` be split into smaller, more focused modules?**
   _Cohesion score 0.060655737704918035 - nodes in this community are weakly interconnected._
-- **Why does `OnboardingController` connect `OnboardingController` to `POCController`, `.recognize`, `EnrollmentSweepDirection`, `.show`, `SettingsEmptyStateView`, `NotchOverlayView`, `EnrollStepView`, `EnrollmentRingView`, `CameraManager`, `SwiftUI`, `CameraPermissionState`, `String`, `EnrollmentPose`, `EnrollmentTarget`, `.back`, `OnboardingStep`, `YourFaceSettingsPage`, `FaceRecognitionPipeline`?**
-  _High betweenness centrality (0.127) - this node is a cross-community bridge._
+- **Why does `OnboardingController` connect `OnboardingController` to `EnrollmentSweepDirection`, `NotchOverlayView`, `EnrollmentRingView`, `CameraManager`, `EnrollmentPose`, `OnboardingStep`, `YourFaceSettingsPage`, `FaceRecognitionPipeline`, `POCController`, `.processEnrollFrame`, `SwiftUI`, `String`, `OnboardingStepViews.swift`, `PasswordSettingsPage`, `.back`, `EnrollStepView`, `CameraPermissionState`, `EnrollmentTarget`, `.show`, `NavDirection`?**
+  _High betweenness centrality (0.137) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `NotchOverlayController` (e.g. with `NotchWindowController` and `ScanGuidanceTracker`) actually correct?**
   _`NotchOverlayController` has 2 INFERRED edges - model-reasoned connections that need verification._
 
