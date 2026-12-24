@@ -84,7 +84,9 @@ final class AwayLockMonitor {
         let checkStartedAt = Date()
         lastCheckAt = checkStartedAt
         let mode = settings.awayLockPresenceMode
-        let result = await probe.check(mode: mode)
+        let result = await probe.check(mode: mode) {
+            AwayLockSchedule.inputArrived(since: checkStartedAt, idleSeconds: Self.secondsSinceLastInput(), now: Date())
+        }
         defer { probe.stop() }
         AwayLockLog.logger.notice("check: idle=\(Int(idle))s mode=\(mode.rawValue, privacy: .public) result=\(result.logName, privacy: .public) threshold=\(settings.matchThreshold, privacy: .public) \(self.probe.lastLookSummary, privacy: .public)")
         guard result.meansAway else { return }

@@ -59,6 +59,16 @@ nonisolated enum FrontalPose {
 /// Pure, synchronous, CPU-bound work — `nonisolated` so it can run on a
 /// background task despite the project's default main-actor isolation.
 nonisolated enum FaceDetector {
+    /// Width (0...1 of the frame) of the widest person visible from the
+    /// waist up, face or no face — someone looking down or turned away. Nil
+    /// when nobody is.
+    static func widestPerson(in image: CGImage) throws -> CGFloat? {
+        let request = VNDetectHumanRectanglesRequest()
+        request.upperBodyOnly = true
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        return request.results?.map(\.boundingBox.width).max()
+    }
+
     /// Runs face-rectangle, capture-quality, and landmarks detection on a
     /// single frame. Synchronous and CPU-bound — call from a background task.
     static func detectFaces(in image: CGImage) throws -> [DetectedFace] {

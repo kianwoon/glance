@@ -63,6 +63,8 @@ nonisolated enum PresenceCheckResult: Equatable {
     case uncertain
     /// The camera couldn't answer (no device, denied, failed to start).
     case unavailable
+    /// Keyboard or mouse input arrived while looking: someone is here.
+    case interrupted
 
     /// Whether this result starts the lock countdown.
     var meansAway: Bool { self == .nobody || self == .someoneElse }
@@ -74,6 +76,7 @@ nonisolated enum PresenceCheckResult: Equatable {
         case .someoneElse: return "someoneElse"
         case .uncertain: return "uncertain"
         case .unavailable: return "unavailable"
+        case .interrupted: return "interrupted"
         }
     }
 }
@@ -131,10 +134,26 @@ nonisolated enum OnlyMeFrameVerdict: Equatable {
     }
 }
 
-/// Counts a check's frame verdicts and folds them into one answer for "Only
-/// me" mode. The Mac only locks on a stranger when several fair looks agree
-/// and none of them scored like you.
-nonisolated struct OnlyMeTally {
+/// Folds every face in one frame into one verdict: you anywhere in the
+/// frame beats whoever is closest to the camera. Otherwise the largest face
+/// speaks for the frame, so a blurry passer-by can't excuse a stranger.
+nonisolated enum OnlyMeFrameSummary {
+    static func verdict(largest: OnlyMeFrameVerdict, others: [OnlyMeFrameVerdict]) -> OnlyMeFrameVerdict {
+        let all = [largest] + others
+        if all.contains(.me) { return .me }
+        if all.contains(.maybeMe) { return .maybeMe }
+        return largest
+    }
+}
+
+/// Counts a check's frame verdicts, across all its looks and cameras, and
+/// folds them into one answer. The Mac only locks on a stranger when
+/// several fair looks agree and none of them scored like you, and only on
+/// an empty chair when no look found a face or a person.
+nonisolated struct PresenceTally {
+    /// Frames with a person in them but no visible face — looking down,
+    /// turned away. Counted in both presence modes.
+    private(set) var faceless = 0
     private(set) var maybeMe = 0
     private(set) var unclear = 0
     private(set) var stranger = 0
@@ -148,12 +167,15 @@ nonisolated struct OnlyMeTally {
         }
     }
 
-    /// - Parameter minimumStrangerFrames: stranger frames needed to call it
-    ///   someone else, so one bad read can't.
-    func result(minimumStrangerFrames: Int) -> PresenceCheckResult {
+    mutating func recordFacelessPerson() { faceless += 1 }
+
+    /// - Parameter minimumFrames: how many frames must show a stranger, or
+    ///   anyone at all, before that counts — over a long look, a stray
+    ///   false detection in an empty room is likely.
+    func result(minimumFrames: Int) -> PresenceCheckResult {
         if maybeMe > 0 { return .uncertain }
-        if stranger > 0, stranger >= minimumStrangerFrames { return .someoneElse }
-        return stranger + unclear > 0 ? .uncertain : .nobody
+        if stranger >= minimumFrames { return .someoneElse }
+        return stranger + unclear + faceless >= minimumFrames ? .uncertain : .nobody
     }
 }
 

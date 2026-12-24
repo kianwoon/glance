@@ -75,15 +75,28 @@ enum AwayLockSelfTest {
         print("5. Only me: folding a check")
         let needed = 3
         func fold(_ verdicts: [OnlyMeFrameVerdict]) -> PresenceCheckResult {
-            var tally = OnlyMeTally()
+            fold(verdicts, faceless: 0)
+        }
+        func fold(_ verdicts: [OnlyMeFrameVerdict], faceless: Int) -> PresenceCheckResult {
+            var tally = PresenceTally()
             verdicts.forEach { tally.record($0) }
-            return tally.result(minimumStrangerFrames: needed)
+            for _ in 0..<faceless { tally.recordFacelessPerson() }
+            return tally.result(minimumFrames: needed)
         }
         let strangers = [OnlyMeFrameVerdict](repeating: .stranger, count: needed)
         check(fold(strangers) == .someoneElse, "enough stranger frames → lock")
         check(fold(strangers + [.unclear]) == .someoneElse, "stranger who also turns away → lock")
         check(fold(strangers + [.maybeMe]) == .uncertain, "strangers plus a maybe-me frame → don't lock")
-        check(fold(Array(strangers.dropLast())) == .uncertain, "too few stranger frames → don't lock")
+        check(fold(Array(strangers.dropLast()) + [.unclear]) == .uncertain, "too few stranger frames → don't lock")
+        check(fold([.unclear]) == .nobody, "one stray detection in a long look → still nobody")
+        check(fold([.maybeMe]) == .uncertain, "a single maybe-me frame → don't lock")
+        check(fold([], faceless: needed) == .uncertain, "a person with no visible face → don't lock")
+        check(fold([], faceless: 1) == .nobody, "one stray person detection → still nobody")
+        check(fold(strangers, faceless: needed) == .someoneElse, "stranger who also hides their face → lock")
+        check(!PresenceCheckResult.interrupted.meansAway, "input while looking → never lock")
+        check(OnlyMeFrameSummary.verdict(largest: .stranger, others: [.me]) == .me, "you behind someone closer → you")
+        check(OnlyMeFrameSummary.verdict(largest: .stranger, others: [.maybeMe]) == .maybeMe, "maybe you behind someone → maybe you")
+        check(OnlyMeFrameSummary.verdict(largest: .stranger, others: [.unclear]) == .stranger, "passer-by behind a stranger → stranger")
         check(fold([.unclear, .unclear, .unclear, .unclear]) == .uncertain, "only poor looks → don't lock")
         check(fold([]) == .nobody, "no face → nobody")
 

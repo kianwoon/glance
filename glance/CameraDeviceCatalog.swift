@@ -53,4 +53,16 @@ enum CameraDeviceCatalog {
         return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
             ?? AVCaptureDevice.default(for: .video)
     }
+
+    /// The Mac's other usable cameras, for a second opinion when the chosen
+    /// one sees nobody. Leaves out cameras that can't see (a closed lid, a
+    /// shut privacy cover) and iPhones, which this would wake up.
+    static func otherDevices() -> [AVCaptureDevice] {
+        let chosenID = resolvedDevice()?.uniqueID
+        return AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInWideAngleCamera, .external],
+            mediaType: .video,
+            position: .unspecified
+        ).devices.filter { $0.uniqueID != chosenID && !$0.isSuspended }
+    }
 }

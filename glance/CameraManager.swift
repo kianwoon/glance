@@ -92,7 +92,9 @@ final class CameraManager: NSObject {
         isRunning = false
     }
 
-    func start() async {
+    /// - Parameter requestedDevice: the camera to open, or nil for the one
+    ///   chosen in Settings.
+    func start(with requestedDevice: AVCaptureDevice? = nil) async {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         switch status {
         case .authorized:
@@ -119,7 +121,7 @@ final class CameraManager: NSObject {
         currentFrame = nil
 
         // Resolved here because the catalog reads MainActor settings.
-        let device = CameraDeviceCatalog.resolvedDevice()
+        let device = requestedDevice ?? CameraDeviceCatalog.resolvedDevice()
         let result: SessionStartResult = await withCheckedContinuation { continuation in
             sessionQueue.async { [self] in
                 var failure = reconfigureSession(for: device)
