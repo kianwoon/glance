@@ -61,17 +61,40 @@ enum AwayLockSelfTest {
 
         print("4. Only me: near miss vs stranger")
         let bar: Float = 0.63
-        check(OnlyMeFrameVerdict.classify(matched: false, bestSimilarity: 0.595, matchThreshold: bar) == .maybeMe,
-              "0.595 against 0.63 (the 2026-12-21 lockout) → maybe me")
-        check(OnlyMeFrameVerdict.classify(matched: false, bestSimilarity: 0.20, matchThreshold: bar) == .stranger,
-              "0.20 → stranger")
-        check(OnlyMeFrameVerdict.classify(matched: false, bestSimilarity: nil, matchThreshold: bar) == .maybeMe,
-              "face too small to recognize → maybe me")
-        check(OnlyMeFrameVerdict.classify(matched: true, bestSimilarity: 0.70, matchThreshold: bar) == .me, "match → me")
-        check(OnlyMeCheckSummary.result(sawStranger: true, sawMaybeMe: true) == .uncertain,
-              "stranger plus a maybe-me frame → don't lock")
-        check(OnlyMeCheckSummary.result(sawStranger: true, sawMaybeMe: false) == .someoneElse, "only strangers → lock")
-        check(OnlyMeCheckSummary.result(sawStranger: false, sawMaybeMe: false) == .nobody, "no face → nobody")
+        func classify(_ similarity: Float?, fair: Bool, matched: Bool = false) -> OnlyMeFrameVerdict {
+            .classify(matched: matched, bestSimilarity: similarity, matchThreshold: bar, isFairLook: fair)
+        }
+        check(classify(0.595, fair: true) == .maybeMe, "0.595 against 0.63 (the 2026-12-21 lockout) → maybe me")
+        check(classify(0.595, fair: false) == .maybeMe, "near miss on a poor look → still maybe me")
+        check(classify(0.447, fair: false) == .unclear, "0.447 on a poor look (the 2026-12-24 lockout) → unclear")
+        check(classify(0.20, fair: true) == .stranger, "0.20 on a fair look → stranger")
+        check(classify(0.20, fair: false) == .unclear, "0.20 on a poor look → unclear")
+        check(classify(nil, fair: false) == .unclear, "face that can't be recognized → unclear")
+        check(classify(0.70, fair: false, matched: true) == .me, "match → me, even on a poor look")
+
+        print("5. Only me: folding a check")
+        let needed = 3
+        func fold(_ verdicts: [OnlyMeFrameVerdict]) -> PresenceCheckResult {
+            var tally = OnlyMeTally()
+            verdicts.forEach { tally.record($0) }
+            return tally.result(minimumStrangerFrames: needed)
+        }
+        let strangers = [OnlyMeFrameVerdict](repeating: .stranger, count: needed)
+        check(fold(strangers) == .someoneElse, "enough stranger frames → lock")
+        check(fold(strangers + [.unclear]) == .someoneElse, "stranger who also turns away → lock")
+        check(fold(strangers + [.maybeMe]) == .uncertain, "strangers plus a maybe-me frame → don't lock")
+        check(fold(Array(strangers.dropLast())) == .uncertain, "too few stranger frames → don't lock")
+        check(fold([.unclear, .unclear, .unclear, .unclear]) == .uncertain, "only poor looks → don't lock")
+        check(fold([]) == .nobody, "no face → nobody")
+
+        print("6. Camera during the countdown")
+        for reason in [PresenceCheckResult.nobody, .someoneElse] {
+            check(OnlyMeFrameVerdict.me.cancelsCountdown(startedBy: reason), "you → cancels (\(reason.logName))")
+            check(OnlyMeFrameVerdict.maybeMe.cancelsCountdown(startedBy: reason), "maybe you → cancels (\(reason.logName))")
+            check(!OnlyMeFrameVerdict.stranger.cancelsCountdown(startedBy: reason), "stranger → keeps counting (\(reason.logName))")
+        }
+        check(OnlyMeFrameVerdict.unclear.cancelsCountdown(startedBy: .nobody), "empty chair, then an unclear face → cancels")
+        check(!OnlyMeFrameVerdict.unclear.cancelsCountdown(startedBy: .someoneElse), "stranger turning away → keeps counting")
 
         print(failures == 0 ? "PASS" : "FAILED: \(failures)")
         exit(failures == 0 ? 0 : 1)

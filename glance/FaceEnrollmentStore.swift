@@ -37,7 +37,7 @@ extension FaceSample {
     /// are the ones the Your Face design calls for — red below 40%, amber
     /// through 50%, green above — and live here rather than in a view so
     /// Face Lab's debug list and the settings tick strip can't drift apart.
-    enum QualityTier {
+    nonisolated enum QualityTier {
         /// No score recorded: samples captured before quality was persisted,
         /// or frames Vision declined to rate. Never counted as poor.
         case unrated
@@ -46,7 +46,10 @@ extension FaceSample {
         case good
     }
 
-    var qualityTier: QualityTier {
+    var qualityTier: QualityTier { Self.qualityTier(for: quality) }
+
+    /// The same bands for a live frame that isn't a stored sample.
+    nonisolated static func qualityTier(for quality: Float?) -> QualityTier {
         guard let quality else { return .unrated }
         if quality < 0.4 { return .poor }
         if quality < 0.5 { return .fair }

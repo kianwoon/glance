@@ -86,7 +86,12 @@ nonisolated enum OnlyMeFrameVerdict: Equatable {
     /// Below the match bar but within `strangerMargin` of it: probably you
     /// in poor light or at an angle.
     case maybeMe
-    /// Far enough below the bar that it isn't an enrolled person.
+    /// A face is there, but this frame can't say whose: it scored low while
+    /// turned away, too far, cut off by the frame edge or blurred — and all
+    /// of those lower your own score as much as anyone's.
+    case unclear
+    /// Far enough below the bar, in a frame good enough to judge, that it
+    /// isn't an enrolled person.
     case stranger
 
     /// How far below the match threshold a face must score before it counts
@@ -99,21 +104,56 @@ nonisolated enum OnlyMeFrameVerdict: Equatable {
     /// - Parameters:
     ///   - matched: whether `FaceRecognitionPipeline.bestMatch` accepted it.
     ///   - bestSimilarity: the highest similarity to any enrolled sample, or
-    ///     nil when the face couldn't be recognized at all (too small, blurred).
-    static func classify(matched: Bool, bestSimilarity: Float?, matchThreshold: Float) -> Self {
+    ///     nil when the face couldn't be recognized at all.
+    ///   - isFairLook: whether the frame showed the face well enough for a
+    ///     low score to mean "someone else". A match needs no such check.
+    ///     Without it, sitting at the Mac but looking away from the camera
+    ///     scored 0.447 and locked (2026-12-24 log); facing the camera
+    ///     seconds later scored 0.716.
+    static func classify(matched: Bool, bestSimilarity: Float?, matchThreshold: Float, isFairLook: Bool) -> Self {
         if matched { return .me }
-        guard let bestSimilarity else { return .maybeMe }
-        return bestSimilarity < matchThreshold - strangerMargin ? .stranger : .maybeMe
+        guard let bestSimilarity else { return .unclear }
+        if bestSimilarity >= matchThreshold - strangerMargin { return .maybeMe }
+        return isFairLook ? .stranger : .unclear
+    }
+
+    /// Whether seeing this during the lock countdown calls the lock off.
+    /// The countdown started because of `reason`, so it stops once that no
+    /// longer holds: for an empty chair, any face that might be you; for a
+    /// stranger, only a face that scores like you — a stranger turning
+    /// their head is still a stranger.
+    func cancelsCountdown(startedBy reason: PresenceCheckResult) -> Bool {
+        switch self {
+        case .me, .maybeMe: return true
+        case .unclear: return reason == .nobody
+        case .stranger: return false
+        }
     }
 }
 
-/// Folds a check's frame verdicts into one answer for "Only me" mode: any
-/// "maybe me" wins over strangers, so the Mac only locks when every face
-/// seen was clearly someone else.
-nonisolated enum OnlyMeCheckSummary {
-    static func result(sawStranger: Bool, sawMaybeMe: Bool) -> PresenceCheckResult {
-        if sawMaybeMe { return .uncertain }
-        return sawStranger ? .someoneElse : .nobody
+/// Counts a check's frame verdicts and folds them into one answer for "Only
+/// me" mode. The Mac only locks on a stranger when several fair looks agree
+/// and none of them scored like you.
+nonisolated struct OnlyMeTally {
+    private(set) var maybeMe = 0
+    private(set) var unclear = 0
+    private(set) var stranger = 0
+
+    mutating func record(_ verdict: OnlyMeFrameVerdict) {
+        switch verdict {
+        case .me: break // ends the check at once, nothing to fold
+        case .maybeMe: maybeMe += 1
+        case .unclear: unclear += 1
+        case .stranger: stranger += 1
+        }
+    }
+
+    /// - Parameter minimumStrangerFrames: stranger frames needed to call it
+    ///   someone else, so one bad read can't.
+    func result(minimumStrangerFrames: Int) -> PresenceCheckResult {
+        if maybeMe > 0 { return .uncertain }
+        if stranger > 0, stranger >= minimumStrangerFrames { return .someoneElse }
+        return stranger + unclear > 0 ? .uncertain : .nobody
     }
 }
 

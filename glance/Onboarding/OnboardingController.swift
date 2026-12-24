@@ -412,10 +412,10 @@ final class OnboardingController {
     // matches the mirrored front-camera preview as expected. Pitch's sign
     // is the opposite of the initial guess — see `pitchMatches` below.
     private let yawInnerThreshold: Float = 0.25
-    private let yawCenterTolerance: Float = 0.18
+    private let yawCenterTolerance = FrontalPose.yawTolerance
     private let yawOuterCap: Float = 1.2
     private let pitchInnerThreshold: Float = 0.20
-    private let pitchCenterTolerance: Float = 0.15
+    private let pitchCenterTolerance = FrontalPose.pitchTolerance
     private let pitchOuterCap: Float = 0.9
     /// If a pose takes longer than this to capture, matching bands widen by
     /// `stallWidenFactor` so an unusual camera angle or seating position

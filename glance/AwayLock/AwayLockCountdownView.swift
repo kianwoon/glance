@@ -24,7 +24,7 @@ struct AwayLockCountdownView: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.default, value: countdown.secondsRemaining)
-                Text("Move the mouse to stay unlocked")
+                Text("Look at camera or move mouse")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.6))
             }

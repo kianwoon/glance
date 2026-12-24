@@ -42,6 +42,20 @@ struct DetectedFace {
     let imageSize: CGSize
 }
 
+/// How far (radians) a head may turn and still count as facing the camera.
+/// Shared by enrollment's center pose and "Lock when you leave", so "facing
+/// the camera" means the same when a template is made and when it's judged.
+nonisolated enum FrontalPose {
+    static let yawTolerance: Float = 0.18
+    static let pitchTolerance: Float = 0.15
+
+    /// False when Vision couldn't estimate the pose.
+    static func contains(yaw: Float?, pitch: Float?) -> Bool {
+        guard let yaw, let pitch else { return false }
+        return abs(yaw) < yawTolerance && abs(pitch) < pitchTolerance
+    }
+}
+
 /// Pure, synchronous, CPU-bound work — `nonisolated` so it can run on a
 /// background task despite the project's default main-actor isolation.
 nonisolated enum FaceDetector {
