@@ -70,7 +70,8 @@ final class PresenceProbe {
         guard log.frames >= minimumFrames else { return .unavailable }
         guard tally.result(minimumFrames: minimumFrames).meansAway else { return tally.result(minimumFrames: minimumFrames) }
 
-        for device in CameraDeviceCatalog.otherDevices() {
+        let otherDevices = CameraDeviceCatalog.otherDevices()
+        for device in otherDevices {
             camera.stop()
             await camera.start(with: device)
             // A camera that won't start has no say.
@@ -82,7 +83,8 @@ final class PresenceProbe {
             guard tally.result(minimumFrames: minimumFrames).meansAway else { return tally.result(minimumFrames: minimumFrames) }
         }
 
-        if log.looks > 1 {
+        // Back to the chosen camera, even if no other one started.
+        if !otherDevices.isEmpty {
             camera.stop()
             await camera.start()
             guard camera.isRunning, camera.errorMessage == nil else { return .unavailable }
@@ -132,22 +134,23 @@ final class PresenceProbe {
         log.beginLook("countdown")
         defer { lastLookSummary = log.summary }
         var lastFrameID: UInt64?
-        var facelessFrames = 0
+        // Someone who can't be recognized: needs several frames, as in a
+        // check, so a stray detection in an empty room can't stop the lock.
+        var unclearFrames = 0
 
         while !Task.isCancelled, camera.isRunning {
             guard let reading = await nextReading(mode: mode, after: &lastFrameID) else { continue }
             guard !Task.isCancelled else { return false }
             log.record(reading)
             switch reading.verdict {
-            case .empty: break
-            case .facelessPerson:
-                facelessFrames += 1
-                if facelessFrames >= minimumFrames,
-                   OnlyMeFrameVerdict.unclear.cancelsCountdown(startedBy: reason) { return true }
+            case .empty: continue
             case .anyFace: return true
+            case .facelessPerson, .onlyMe(.unclear): unclearFrames += 1
             case .onlyMe(let verdict):
                 if verdict.cancelsCountdown(startedBy: reason) { return true }
             }
+            if unclearFrames >= minimumFrames,
+               OnlyMeFrameVerdict.unclear.cancelsCountdown(startedBy: reason) { return true }
         }
         return false
     }
@@ -263,8 +266,6 @@ final class PresenceProbe {
         private var unclear = 0
         private var stranger = 0
         private var best: FrameReading?
-
-        var looks: Int { lookNames.count }
 
         mutating func beginLook(_ name: String) { lookNames.append(name) }
 
