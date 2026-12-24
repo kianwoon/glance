@@ -42,15 +42,15 @@
     "semantic_hash": "0458a1eb4128004bf6eb512d3389b24c"
   },
   "glance/CameraDeviceCatalog.swift": {
-    "mtime": 1798103474.449303,
-    "seen": 1798104094.500702,
-    "ast_hash": "5b268a5d28eed0c709464dfcf1d52ddc",
-    "semantic_hash": "5b268a5d28eed0c709464dfcf1d52ddc"
+    "mtime": 1798107279.2244542,
+    "seen": 1798107548.751371,
+    "ast_hash": "d1440818ac81dd58194bd6f811a63452",
+    "semantic_hash": ""
   },
   "glance/CameraManager.swift": {
-    "mtime": 1798103474.449303,
-    "seen": 1798104094.5007029,
-    "ast_hash": "0e1fa5d537931b88d357a916d2514b03",
+    "mtime": 1798107276.6072907,
+    "seen": 1798107548.751372,
+    "ast_hash": "441c68a07bf6ebda62a83f706cc1790f",
     "semantic_hash": ""
   },
   "glance/CameraPreviewView.swift": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "glance/FaceDetector.swift": {
-    "mtime": 1798103754.7842348,
-    "seen": 1798104094.500705,
-    "ast_hash": "c565c9080b43f4ebfffe567d6dfe2963",
+    "mtime": 1798107281.4566495,
+    "seen": 1798107548.751374,
+    "ast_hash": "ddcefc123f386ef6da7f2db289c915a5",
     "semantic_hash": ""
   },
   "glance/FaceEmbedder.swift": {
@@ -624,21 +624,21 @@
     "semantic_hash": ""
   },
   "glance/AwayLock/AwayLockMonitor.swift": {
-    "mtime": 1798106334.1231441,
-    "seen": 1798106377.387757,
-    "ast_hash": "4501cfa36d664d4c424f4900cca2076f",
+    "mtime": 1798107315.009355,
+    "seen": 1798107548.751369,
+    "ast_hash": "2a493efa792fb17cd9990db265b98c98",
     "semantic_hash": ""
   },
   "glance/AwayLock/AwayLockPolicy.swift": {
-    "mtime": 1798106329.6412106,
-    "seen": 1798106377.387757,
-    "ast_hash": "e6e930e78f78999720ff81b7c1cf79be",
+    "mtime": 1798107274.0407355,
+    "seen": 1798107548.751369,
+    "ast_hash": "ff2b88cc5626ac41ea63c73b5994ed3e",
     "semantic_hash": ""
   },
   "glance/AwayLock/PresenceProbe.swift": {
-    "mtime": 1798103780.7699182,
-    "seen": 1798104094.500701,
-    "ast_hash": "bb773a39ce799beb7cef46d84e0b6044",
+    "mtime": 1798107524.9710488,
+    "seen": 1798107548.75137,
+    "ast_hash": "ea9b09f5011a34c72a9df23ceb78fac7",
     "semantic_hash": ""
   },
   "glance/AwayLock/ScreenLocker.swift": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "tools/away_lock_selftest.swift": {
-    "mtime": 1798106338.3596318,
-    "seen": 1798106377.3878,
-    "ast_hash": "b092fb755197e3234ddfb6d60575d7c5",
+    "mtime": 1798107327.9857883,
+    "seen": 1798107548.751416,
+    "ast_hash": "80acd167875b00a0b704503b3b1a3c94",
     "semantic_hash": ""
   },
   "glance/Settings/Pages/AppearanceSettingsPage.swift": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "glance/Settings/Pages/AwayLockSettingsPage.swift": {
-    "mtime": 1798106342.0280387,
-    "seen": 1798106377.38779,
-    "ast_hash": "c4f6247e08364396e91a4cc6e54dee0f",
+    "mtime": 1798107316.4822679,
+    "seen": 1798107548.751408,
+    "ast_hash": "0bc87bc84f73aa7cf06c2ce257991227",
     "semantic_hash": ""
   },
   "glance/PermissionRepair.swift": {
