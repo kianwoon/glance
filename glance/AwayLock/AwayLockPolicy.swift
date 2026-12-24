@@ -157,6 +157,18 @@ nonisolated struct OnlyMeTally {
     }
 }
 
+/// When the lock countdown beeps: once a second over its last seconds. The
+/// silent start gives you a chance to react to the notch alone; the beeps
+/// leave time to look up before the lock.
+nonisolated enum AwayLockBeepSchedule {
+    static let finalSeconds = 5
+
+    /// - Parameter lastBeepSecond: `secondsRemaining` at the previous beep.
+    static func isBeepDue(secondsRemaining: Int, lastBeepSecond: Int?) -> Bool {
+        secondsRemaining > 0 && secondsRemaining <= finalSeconds && secondsRemaining != lastBeepSecond
+    }
+}
+
 /// When to run the next presence check, given how long input has been idle.
 ///
 /// A check is due once input has been idle for `idleLimit`, and — if the

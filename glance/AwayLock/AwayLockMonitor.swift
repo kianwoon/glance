@@ -30,6 +30,7 @@ final class AwayLockCountdown {
 @MainActor
 final class AwayLockMonitor {
     private let probe: PresenceProbe
+    private let beep = AwayLockBeep()
     private var timer: Timer?
     private var lastCheckAt: Date?
     private var isBusy = false
@@ -119,6 +120,7 @@ final class AwayLockMonitor {
         var someoneReturned = false
         let watch = Task { someoneReturned = await probe.waitForReturn(mode: mode, reason: reason) }
         defer { watch.cancel() }
+        var lastBeepSecond: Int?
 
         while true {
             let now = Date()
@@ -138,6 +140,13 @@ final class AwayLockMonitor {
             let remaining = countdownSeconds - Int(elapsed)
             if remaining <= 0 { break }
             countdown.update(secondsRemaining: remaining)
+            if AwayLockBeepSchedule.isBeepDue(secondsRemaining: remaining, lastBeepSecond: lastBeepSecond) {
+                let played = beep.play()
+                if lastBeepSecond == nil {
+                    AwayLockLog.logger.notice("beeping: \(remaining)s left, sound started=\(played)")
+                }
+                lastBeepSecond = remaining
+            }
             try? await Task.sleep(for: countdownPoll)
         }
 

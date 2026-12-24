@@ -21,7 +21,7 @@ struct AwayLockSettingsPage: View {
             SettingsRowContent(
                 title: "Lock my Mac when I leave",
                 subtitle: "After the keyboard and mouse sit idle, glance checks the camera and locks if you're gone.",
-                info: "The camera turns on for a few seconds only when you've been idle — not while you're working. A 10-second countdown shows in the notch first; touch the keyboard or mouse to cancel."
+                info: "The camera turns on for a few seconds only when you've been idle — not while you're working. A 10-second countdown shows in the notch first and beeps at the end; look at the camera or touch the keyboard or mouse to cancel."
             ) {
                 GlanceToggle(isOn: $settings.awayLockEnabled)
             }

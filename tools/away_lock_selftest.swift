@@ -96,6 +96,18 @@ enum AwayLockSelfTest {
         check(OnlyMeFrameVerdict.unclear.cancelsCountdown(startedBy: .nobody), "empty chair, then an unclear face → cancels")
         check(!OnlyMeFrameVerdict.unclear.cancelsCountdown(startedBy: .someoneElse), "stranger turning away → keeps counting")
 
+        print("7. Beeps before the lock")
+        var lastBeep: Int?
+        var beeps: [Int] = []
+        // Four polls a second, as the countdown does.
+        for second in stride(from: 10, through: 0, by: -1) {
+            for _ in 0..<4 where AwayLockBeepSchedule.isBeepDue(secondsRemaining: second, lastBeepSecond: lastBeep) {
+                beeps.append(second)
+                lastBeep = second
+            }
+        }
+        check(beeps == [5, 4, 3, 2, 1], "one beep a second over the last 5 seconds, none before")
+
         print(failures == 0 ? "PASS" : "FAILED: \(failures)")
         exit(failures == 0 ? 0 : 1)
     }
